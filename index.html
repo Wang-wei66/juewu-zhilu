@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>觉悟之路 — 大乘佛法互动修行游戏</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Serif SC', 'Songti SC', '宋体', serif;
+    background: #0d0d1a;
+    color: #e8dcc8;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  #particles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  .particle {
+    position: absolute; width: 3px; height: 3px;
+    background: radial-gradient(circle, #f0c060, transparent);
+    border-radius: 50%; animation: float linear infinite; opacity: 0;
+  }
+  @keyframes float {
+    0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+    10%  { opacity: 0.8; }
+    90%  { opacity: 0.4; }
+    100% { transform: translateY(-20px) scale(1); opacity: 0; }
+  }
+  .screen { display: none; position: relative; z-index: 1; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; }
+  .container { width: 100%; max-width: 780px; padding: 24px 20px; margin: 0 auto; }
+  #screen-cover { justify-content: center; background: radial-gradient(ellipse at center, #1a0e2e 0%, #0d0d1a 70%); }
+  .cover-inner { text-align: center; padding: 40px 20px; }
+  .lotus-icon { font-size: 80px; margin-bottom: 16px; animation: pulse 3s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.08);} }
+  .title-main {
+    font-size: clamp(32px, 8vw, 52px); font-weight: 900;
+    background: linear-gradient(135deg, #f0c060, #e88030, #f0c060);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: 6px; margin-bottom: 12px;
+  }
+  .title-sub { color: #c8a870; font-size: 15px; letter-spacing: 4px; margin-bottom: 32px; }
+  .cover-desc {
+    color: #a89878; font-size: 14px; line-height: 2;
+    max-width: 420px; margin: 0 auto 36px;
+    border: 1px solid #3a2a1a; border-radius: 12px;
+    padding: 16px 20px; background: rgba(255,255,255,0.03);
+  }
+  .btn-start {
+    font-family: inherit; background: linear-gradient(135deg, #8b5e1a, #c8860a, #8b5e1a);
+    color: #fff8e8; border: none; border-radius: 50px;
+    padding: 14px 48px; font-size: 18px; letter-spacing: 4px;
+    cursor: pointer; box-shadow: 0 0 30px rgba(200,130,10,0.4); transition: all 0.3s;
+  }
+  .btn-start:hover { transform: scale(1.05); box-shadow: 0 0 50px rgba(200,130,10,0.6); }
+  .top-bar {
+    width: 100%; max-width: 780px; display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px; margin: 0 auto;
+    border-bottom: 1px solid rgba(200,150,60,0.2);
+    background: rgba(13,13,26,0.9); position: sticky; top: 0; z-index: 100;
+    backdrop-filter: blur(10px);
+  }
+  .player-info { display: flex; align-items: center; gap: 12px; }
+  .realm-badge {
+    background: linear-gradient(135deg, #3a2060, #5a3090);
+    border: 1px solid #8060c0; border-radius: 20px;
+    padding: 4px 14px; font-size: 13px; color: #d0b0ff;
+  }
+  .karma-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .karma-label { font-size: 12px; color: #a09080; min-width: 44px; }
+  .karma-track { width: 120px; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; }
+  .karma-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+  .karma-fill.good { background: linear-gradient(90deg, #40c060, #80e090); }
+  .karma-num { font-size: 12px; color: #c0a060; min-width: 30px; }
+  .btn-nav {
+    font-family: inherit; background: transparent; border: 1px solid rgba(200,150,60,0.3);
+    color: #c8a870; border-radius: 8px; padding: 5px 12px; font-size: 12px; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-nav:hover { background: rgba(200,150,60,0.1); border-color: #c8a870; }
+  #screen-menu { background: #0d0d1a; }
+  .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; padding: 20px 0; }
+  .menu-card {
+    background: linear-gradient(135deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+    border: 1px solid rgba(200,150,60,0.2); border-radius: 16px; padding: 24px 20px;
+    text-align: center; cursor: pointer; transition: all 0.3s; position: relative; overflow: hidden;
+  }
+  .menu-card::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 0%, rgba(200,150,60,0.08), transparent 60%); opacity: 0; transition: opacity 0.3s; }
+  .menu-card:hover { border-color: rgba(200,150,60,0.6); transform: translateY(-3px); box-shadow: 0 8px 30px rgba(200,150,60,0.15); }
+  .menu-card:hover::before { opacity: 1; }
+  .menu-icon { font-size: 40px; margin-bottom: 12px; }
+  .menu-title { font-size: 17px; color: #f0c060; margin-bottom: 8px; letter-spacing: 2px; }
+  .menu-desc { font-size: 12px; color: #8a7860; line-height: 1.8; }
+  .menu-badge { position: absolute; top: 12px; right: 12px; background: linear-gradient(135deg, #c04040, #e06060); color: white; font-size: 10px; border-radius: 10px; padding: 2px 8px; }
+  .page-header { text-align: center; padding: 28px 0 20px; }
+  .page-icon { font-size: 48px; margin-bottom: 10px; }
+  .page-title { font-size: 24px; color: #f0c060; letter-spacing: 4px; margin-bottom: 6px; }
+  .page-subtitle { font-size: 13px; color: #8a7860; line-height: 1.8; }
+  .btn {
+    font-family: inherit; border: none; border-radius: 50px;
+    padding: 12px 28px; font-size: 14px; cursor: pointer; transition: all 0.25s; letter-spacing: 1px;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary { background: linear-gradient(135deg, #7a4e10, #b87010, #7a4e10); color: #fff8e8; box-shadow: 0 4px 15px rgba(180,110,16,0.3); }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(180,110,16,0.5); }
+  .btn-secondary { background: transparent; color: #c8a870; border: 1px solid rgba(200,150,60,0.4); }
+  .btn-secondary:hover { background: rgba(200,150,60,0.1); border-color: #c8a870; }
+  .btn-choice {
+    width: 100%; text-align: left; justify-content: flex-start;
+    background: rgba(255,255,255,0.03); color: #d8c8a8;
+    border: 1px solid rgba(200,150,60,0.2); border-radius: 12px;
+    padding: 14px 18px; font-size: 14px; margin: 8px 0;
+    line-height: 1.6; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-choice:hover { background: rgba(200,150,60,0.08); border-color: rgba(200,150,60,0.5); transform: translateX(4px); }
+  .btn-choice.selected-good { background: rgba(60,180,80,0.12); border-color: #40c060; color: #80e090; }
+  .btn-choice.selected-bad  { background: rgba(180,60,60,0.12); border-color: #c04040; color: #e08080; }
+  .btn-choice.selected-mid  { background: rgba(150,120,60,0.12); border-color: #c0a040; color: #e0c060; }
+  .btn-choice:disabled { cursor: not-allowed; opacity: 0.7; }
+  .card { background: rgba(255,255,255,0.03); border: 1px solid rgba(200,150,60,0.2); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+  .card-gold { background: linear-gradient(135deg, rgba(200,150,10,0.08), rgba(200,150,10,0.03)); border-color: rgba(200,150,60,0.4); }
+  .scenario-box { margin-bottom: 20px; }
+  .scenario-scene {
+    background: linear-gradient(135deg, rgba(30,20,60,0.8), rgba(20,10,40,0.8));
+    border: 1px solid rgba(120,80,200,0.3); border-radius: 16px; padding: 24px;
+    margin-bottom: 16px; position: relative; overflow: hidden;
+  }
+  .scenario-scene::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 30% 50%, rgba(120,80,200,0.05), transparent 60%); }
+  .scene-tag { display: inline-block; background: rgba(120,80,200,0.2); color: #b090f0; border: 1px solid rgba(120,80,200,0.4); border-radius: 20px; padding: 3px 12px; font-size: 11px; margin-bottom: 12px; }
+  .scene-text { font-size: 15px; line-height: 2; color: #d8c8b0; }
+  .result-box { border-radius: 12px; padding: 16px 20px; margin-top: 16px; animation: fadeIn 0.5s ease; }
+  .result-box.good { background: rgba(40,160,60,0.1); border: 1px solid rgba(40,160,60,0.3); }
+  .result-box.bad  { background: rgba(160,40,40,0.1); border: 1px solid rgba(160,40,40,0.3); }
+  .result-box.mid  { background: rgba(160,140,40,0.1); border: 1px solid rgba(160,140,40,0.3); }
+  .result-title { font-size: 14px; font-weight: bold; margin-bottom: 8px; }
+  .result-text { font-size: 13px; line-height: 2; color: #c0b090; }
+  .result-karma { display: inline-block; font-size: 20px; font-weight: bold; margin-top: 8px; padding: 4px 16px; border-radius: 20px; }
+  .result-karma.pos { color: #60e090; background: rgba(60,180,80,0.15); }
+  .result-karma.neg { color: #e06060; background: rgba(180,60,60,0.15); }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(10px);} to{opacity:1;transform:translateY(0);} }
+  .dharmadhatu-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; margin: 16px 0; }
+  .realm-cell {
+    aspect-ratio: 1; border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.3s; border: 2px solid transparent;
+    font-size: 11px; text-align: center; padding: 6px 2px; position: relative;
+  }
+  .realm-cell:hover { transform: scale(1.06); }
+  .realm-cell.current { border-color: #f0c060 !important; box-shadow: 0 0 20px rgba(240,192,96,0.5); animation: glow 2s ease-in-out infinite; }
+  @keyframes glow { 0%,100%{box-shadow:0 0 15px rgba(240,192,96,0.4);} 50%{box-shadow:0 0 30px rgba(240,192,96,0.7);} }
+  .realm-icon { font-size: 24px; margin-bottom: 2px; }
+  .realm-name { font-size: 10px; line-height: 1.3; }
+  .r-buddha  { background: linear-gradient(135deg, #fffbe8, #f0e0a0); color: #5a4010; }
+  .r-bodhisattva { background: linear-gradient(135deg, #e8f8ff, #a0d8f0); color: #104060; }
+  .r-pratyeka { background: linear-gradient(135deg, #f0e8ff, #c0a0e8); color: #402060; }
+  .r-sravaka  { background: linear-gradient(135deg, #e8fff0, #a0e8c0); color: #104030; }
+  .r-heaven  { background: linear-gradient(135deg, #fff8e0, #e8c060); color: #402010; }
+  .r-asura   { background: linear-gradient(135deg, #f0ffe0, #a0d060); color: #204010; }
+  .r-human   { background: linear-gradient(135deg, #e8eeff, #a0b0e8); color: #202060; }
+  .r-animal  { background: linear-gradient(135deg, #f0ffe8, #80c080); color: #104010; }
+  .r-hungry  { background: linear-gradient(135deg, #ffe8e0, #e09060); color: #502010; }
+  .r-hell    { background: linear-gradient(135deg, #2a1010, #4a1820); color: #e06060; border: 1px solid #6a2020; }
+  .realm-detail-box { background: rgba(255,255,255,0.03); border: 1px solid rgba(200,150,60,0.3); border-radius: 14px; padding: 20px; margin-top: 16px; animation: fadeIn 0.4s ease; }
+  .realm-detail-title { font-size: 18px; color: #f0c060; margin-bottom: 8px; }
+  .realm-detail-body { font-size: 13px; color: #c0b090; line-height: 2; }
+  .quiz-progress { display: flex; gap: 6px; margin-bottom: 20px; }
+  .quiz-dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,0.1); border: 1px solid rgba(200,150,60,0.3); transition: all 0.3s; }
+  .quiz-dot.done-right { background: #40c060; border-color: #40c060; }
+  .quiz-dot.done-wrong { background: #c04040; border-color: #c04040; }
+  .quiz-dot.current { border-color: #f0c060; box-shadow: 0 0 8px rgba(240,192,96,0.5); }
+  .quiz-question { font-size: 15px; color: #d8c8a8; line-height: 2; margin-bottom: 20px; padding: 16px 18px; background: rgba(255,255,255,0.03); border-radius: 12px; border-left: 3px solid #c8a030; }
+  .quiz-explain { background: rgba(200,150,30,0.08); border: 1px solid rgba(200,150,30,0.25); border-radius: 10px; padding: 14px 16px; margin-top: 12px; font-size: 13px; color: #c0a860; line-height: 2; animation: fadeIn 0.4s ease; }
+  .score-panel { text-align: center; padding: 30px; }
+  .score-num { font-size: 56px; font-weight: 900; color: #f0c060; }
+  .score-total { font-size: 20px; color: #8a7060; }
+  .score-msg { font-size: 15px; color: #c0b090; margin: 16px 0; line-height: 2; }
+  .samsara-map { position: relative; width: 320px; height: 320px; margin: 0 auto 20px; }
+  .samsara-wheel { width: 100%; height: 100%; animation: spinSlow 60s linear infinite; }
+  @keyframes spinSlow { from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+  .samsara-center {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    width: 80px; height: 80px; border-radius: 50%;
+    background: radial-gradient(circle, #f0c060, #8b5e10);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 28px; box-shadow: 0 0 30px rgba(240,192,96,0.5);
+    cursor: pointer; z-index: 10; animation: pulse 3s ease-in-out infinite;
+  }
+  .samsara-center-text { font-size: 9px; color: #3a2010; font-weight: bold; }
+  .course-list { display: flex; flex-direction: column; gap: 12px; }
+  .course-item {
+    display: flex; align-items: flex-start; gap: 14px;
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(200,150,60,0.2);
+    border-radius: 14px; padding: 16px; cursor: pointer; transition: all 0.25s;
+  }
+  .course-item:hover { border-color: rgba(200,150,60,0.5); background: rgba(200,150,60,0.05); }
+  .course-item.done { border-color: rgba(40,160,80,0.4); background: rgba(40,160,80,0.06); }
+  .course-check { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(200,150,60,0.4); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.3s; font-size: 14px; background: rgba(0,0,0,0.2); }
+  .course-item.done .course-check { background: #30a060; border-color: #30a060; }
+  .course-info { flex: 1; }
+  .course-title { font-size: 15px; color: #e8d8b8; margin-bottom: 4px; }
+  .course-desc { font-size: 12px; color: #8a7860; line-height: 1.8; }
+  .course-karma-tag { font-size: 11px; padding: 2px 10px; border-radius: 10px; background: rgba(60,180,80,0.15); color: #60e090; border: 1px solid rgba(60,180,80,0.3); white-space: nowrap; align-self: flex-start; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
+  .modal-overlay.show { display: flex; }
+  .modal-box {
+    background: linear-gradient(135deg, #1a1228, #120e20);
+    border: 1px solid rgba(200,150,60,0.4); border-radius: 20px; padding: 28px;
+    max-width: 480px; width: 100%; max-height: 80vh; overflow-y: auto;
+    animation: modalPop 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes modalPop { from{transform:scale(0.7);opacity:0;} to{transform:scale(1);opacity:1;} }
+  .modal-icon { font-size: 48px; text-align: center; margin-bottom: 12px; }
+  .modal-title { font-size: 20px; color: #f0c060; text-align: center; margin-bottom: 12px; letter-spacing: 3px; }
+  .modal-body { font-size: 14px; color: #c0b090; line-height: 2; }
+  .modal-body ul { padding-left: 18px; }
+  .modal-body ul li { margin-bottom: 6px; }
+  .modal-close { font-family: inherit; display: block; width: 100%; margin-top: 20px; padding: 12px; text-align: center; background: linear-gradient(135deg, #4a3010, #7a5010); color: #f0c060; border: none; border-radius: 50px; font-size: 15px; cursor: pointer; letter-spacing: 2px; transition: all 0.25s; }
+  .modal-close:hover { background: linear-gradient(135deg, #6a4010, #9a6010); }
+  .toast { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #2a1a08, #4a3010); border: 1px solid rgba(240,192,60,0.5); color: #f0d070; padding: 12px 24px; border-radius: 50px; font-size: 14px; letter-spacing: 1px; z-index: 300; opacity: 0; transition: opacity 0.4s; pointer-events: none; white-space: nowrap; box-shadow: 0 4px 20px rgba(200,150,60,0.3); }
+  .toast.show { opacity: 1; }
+  .divider { border: none; height: 1px; background: linear-gradient(90deg, transparent, rgba(200,150,60,0.3), transparent); margin: 20px 0; }
+  .section-title { font-size: 13px; color: #8a7060; letter-spacing: 3px; text-align: center; margin: 20px 0 14px; display: flex; align-items: center; gap: 12px; }
+  .section-title::before, .section-title::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(200,150,60,0.25)); }
+  .section-title::after { background: linear-gradient(90deg, rgba(200,150,60,0.25), transparent); }
+  .xp-bar-wrap { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
+  .xp-label { font-size: 12px; color: #8a7060; min-width: 60px; }
+  .xp-track { flex: 1; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; }
+  .xp-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #c08010, #f0c030); transition: width 0.8s ease; }
+  .triad-row { display: flex; gap: 10px; margin: 10px 0; }
+  .triad-item { flex: 1; text-align: center; padding: 12px 8px; border-radius: 12px; border: 1px solid; }
+  .triad-item.poison { background: rgba(160,40,40,0.08); border-color: rgba(160,40,40,0.3); }
+  .triad-item.remedy { background: rgba(40,120,160,0.08); border-color: rgba(40,120,160,0.3); }
+  .triad-title { font-size: 18px; margin-bottom: 4px; }
+  .triad-name  { font-size: 12px; color: #c0b090; }
+  @media (max-width: 480px) {
+    .dharmadhatu-grid { grid-template-columns: repeat(5, 1fr); gap: 1px; }
+    .realm-icon { font-size: 18px; }
+    .realm-cell { border-radius: 6px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="particles"></div>
+
+<!-- 封面页 -->
+<div id="screen-cover" class="screen active">
+  <div class="cover-inner">
+    <div class="lotus-icon">🪷</div>
+    <div class="title-main">觉悟之路</div>
+    <div class="title-sub">大乘佛法 · 互动修行游戏</div>
+    <div class="cover-desc">
+      在这里，你将以一颗凡夫心出发<br>
+      经历轮回、学习因果、守持戒律<br>
+      探索十法界的奥义<br>
+      一步一步走向觉悟的彼岸
+    </div>
+    <button class="btn-start" onclick="startGame()">🌸 开始修行</button>
+  </div>
+</div>
+
+<!-- 主菜单 -->
+<div id="screen-menu" class="screen">
+  <div class="top-bar" id="topBar">
+    <div class="player-info">
+      <span id="realmBadge" class="realm-badge">人道 · 凡夫</span>
+    </div>
+    <div class="karma-bar-wrap">
+      <span class="karma-label">善业值</span>
+      <div class="karma-track"><div class="karma-fill good" id="karmaFill" style="width:50%"></div></div>
+      <span class="karma-num" id="karmaNum">0</span>
+    </div>
+  </div>
+  <div class="container">
+    <div class="page-header">
+      <div class="page-icon">🧘</div>
+      <div class="page-title">修行道场</div>
+      <div class="page-subtitle">选择你的修行功课，积累善业，提升境界</div>
+    </div>
+    <div class="card card-gold">
+      <div class="xp-bar-wrap">
+        <span class="xp-label">修行进度</span>
+        <div class="xp-track"><div class="xp-fill" id="xpFill" style="width:5%"></div></div>
+        <span style="font-size:12px;color:#c0a060;" id="xpText">5 / 100</span>
+      </div>
+      <div style="font-size:12px;color:#8a7060;margin-top:4px;">💡 完成各项功课可积累修行经验，提升十法界境界</div>
+    </div>
+    <div class="menu-grid">
+      <div class="menu-card" onclick="showScreen('screen-karma')">
+        <div class="menu-icon">⚖️</div>
+        <div class="menu-title">因果轮回</div>
+        <div class="menu-desc">在日常情境中做出选择<br>体验善恶业的因果法则</div>
+      </div>
+      <div class="menu-card" onclick="showScreen('screen-realms')">
+        <div class="menu-icon">🌐</div>
+        <div class="menu-title">十法界</div>
+        <div class="menu-desc">探索十种境界的奥义<br>了解从地狱到成佛的修行路</div>
+      </div>
+      <div class="menu-card" onclick="showScreen('screen-precepts')">
+        <div class="menu-icon">📜</div>
+        <div class="menu-title">戒律修行</div>
+        <div class="menu-desc">学习大乘戒律的精神内核<br>测验你对戒法的理解</div>
+        <span class="menu-badge">问答</span>
+      </div>
+      <div class="menu-card" onclick="showScreen('screen-samsara')">
+        <div class="menu-icon">🔄</div>
+        <div class="menu-title">轮回图解</div>
+        <div class="menu-desc">直观了解六道轮回<br>三毒与三学的关系</div>
+      </div>
+      <div class="menu-card" onclick="showScreen('screen-course')">
+        <div class="menu-icon">📿</div>
+        <div class="menu-title">每日修行</div>
+        <div class="menu-desc">闻思修的日常功课<br>积累资粮走向解脱</div>
+      </div>
+      <div class="menu-card" onclick="showModal('modal-bodhicitta')">
+        <div class="menu-icon">💎</div>
+        <div class="menu-title">菩提心法</div>
+        <div class="menu-desc">了解大乘精神内核<br>发菩提心、行菩萨道</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 因果轮回 -->
+<div id="screen-karma" class="screen">
+  <div class="top-bar">
+    <button class="btn-nav" onclick="showScreen('screen-menu')">◀ 返回</button>
+    <span style="font-size:14px;color:#c8a870;">因果轮回 · 情境选择</span>
+    <span id="karmaSceneCount" style="font-size:12px;color:#8a7060;">场景 1/15</span>
+  </div>
+  <div class="container">
+    <div id="karmaContent"></div>
+    <div style="text-align:center;margin-top:20px;">
+      <button class="btn btn-secondary" id="btnNextScene" onclick="nextScene()" style="display:none;">下一个情境 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- 十法界 -->
+<div id="screen-realms" class="screen">
+  <div class="top-bar">
+    <button class="btn-nav" onclick="showScreen('screen-menu')">◀ 返回</button>
+    <span style="font-size:14px;color:#c8a870;">十法界 · 心的境界</span>
+    <span style="font-size:12px;color:#8a7060;">点击探索</span>
+  </div>
+  <div class="container">
+    <div class="page-header">
+      <div class="page-title" style="font-size:18px;">十法界 — 心的十种境界</div>
+      <div class="page-subtitle">十法界不只代表十种世界，更是当下心的境界<br>一念嗔心起，即是地狱；一念慈悲，即是菩萨</div>
+    </div>
+    <div class="section-title">四圣界</div>
+    <div class="dharmadhatu-grid" style="grid-template-columns:repeat(4,1fr);max-width:400px;margin:0 auto 8px;">
+      <div class="realm-cell r-buddha" onclick="showRealmDetail(0)"><div class="realm-icon">☸️</div><div class="realm-name">佛界</div></div>
+      <div class="realm-cell r-bodhisattva" onclick="showRealmDetail(1)"><div class="realm-icon">🪷</div><div class="realm-name">菩萨界</div></div>
+      <div class="realm-cell r-pratyeka" onclick="showRealmDetail(2)"><div class="realm-icon">🌿</div><div class="realm-name">缘觉界</div></div>
+      <div class="realm-cell r-sravaka" onclick="showRealmDetail(3)"><div class="realm-icon">📿</div><div class="realm-name">声闻界</div></div>
+    </div>
+    <div class="section-title">六凡界</div>
+    <div class="dharmadhatu-grid" style="grid-template-columns:repeat(6,1fr);max-width:480px;margin:0 auto 8px;">
+      <div class="realm-cell r-heaven" onclick="showRealmDetail(4)"><div class="realm-icon">✨</div><div class="realm-name">天道</div></div>
+      <div class="realm-cell r-asura" onclick="showRealmDetail(5)"><div class="realm-icon">⚔️</div><div class="realm-name">阿修罗</div></div>
+      <div class="realm-cell r-human" id="realmHuman" onclick="showRealmDetail(6)"><div class="realm-icon">🧘</div><div class="realm-name">人道</div></div>
+      <div class="realm-cell r-animal" onclick="showRealmDetail(7)"><div class="realm-icon">🐾</div><div class="realm-name">畜生道</div></div>
+      <div class="realm-cell r-hungry" onclick="showRealmDetail(8)"><div class="realm-icon">👻</div><div class="realm-name">饿鬼道</div></div>
+      <div class="realm-cell r-hell" onclick="showRealmDetail(9)"><div class="realm-icon">🔥</div><div class="realm-name">地狱道</div></div>
+    </div>
+    <div id="realmDetail"></div>
+    <div class="card" style="margin-top:20px;">
+      <div style="font-size:13px;color:#8a7060;line-height:2;">
+        🌟 <strong style="color:#c8a870;">大乘佛法的关键见地：</strong>十法界皆在一心之中。<br>
+        修行的目的不只是离苦得乐，而是彻底觉悟，成就佛道，广度一切有情众生。<br>
+        发菩提心，行菩萨道，是大乘修行的核心。
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 戒律问答 -->
+<div id="screen-precepts" class="screen">
+  <div class="top-bar">
+    <button class="btn-nav" onclick="showScreen('screen-menu')">◀ 返回</button>
+    <span style="font-size:14px;color:#c8a870;">戒律修行 · 知识问答</span>
+    <span id="quizProgress" style="font-size:12px;color:#8a7060;"></span>
+  </div>
+  <div class="container">
+    <div id="quizContent"></div>
+  </div>
+</div>
+
+<!-- 轮回图解 -->
+<div id="screen-samsara" class="screen">
+  <div class="top-bar">
+    <button class="btn-nav" onclick="showScreen('screen-menu')">◀ 返回</button>
+    <span style="font-size:14px;color:#c8a870;">轮回图解</span>
+    <span></span>
+  </div>
+  <div class="container">
+    <div class="page-header">
+      <div class="page-title" style="font-size:18px;">六道轮回 · 三毒三学</div>
+      <div class="page-subtitle">轮回的根源是三毒，出离的道路是三学</div>
+    </div>
+    <div class="samsara-map">
+      <svg class="samsara-wheel" viewBox="0 0 300 300">
+        <defs>
+          <radialGradient id="wheelGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#4a3060" stop-opacity="0.5"/>
+            <stop offset="100%" stop-color="#1a0a30" stop-opacity="0.9"/>
+          </radialGradient>
+        </defs>
+        <circle cx="150" cy="150" r="148" fill="url(#wheelGrad)" stroke="#6a4090" stroke-width="2"/>
+        <path d="M150,150 L150,10 A140,140 0 0,1 271,80 Z" fill="#e8c060" opacity="0.7"/>
+        <path d="M150,150 L271,80 A140,140 0 0,1 271,220 Z" fill="#a0d060" opacity="0.7"/>
+        <path d="M150,150 L271,220 A140,140 0 0,1 150,290 Z" fill="#90c0e0" opacity="0.7"/>
+        <path d="M150,150 L150,290 A140,140 0 0,1 29,220 Z" fill="#80c080" opacity="0.6"/>
+        <path d="M150,150 L29,220 A140,140 0 0,1 29,80 Z" fill="#e08040" opacity="0.7"/>
+        <path d="M150,150 L29,80 A140,140 0 0,1 150,10 Z" fill="#c04040" opacity="0.7"/>
+        <line x1="150" y1="150" x2="150" y2="10" stroke="rgba(200,150,60,0.4)" stroke-width="1.5"/>
+        <line x1="150" y1="150" x2="271" y2="80" stroke="rgba(200,150,60,0.4)" stroke-width="1.5"/>
+        <line x1="150" y1="150" x2="271" y2="220" stroke="rgba(200,150,60,0.4)" stroke-width="1.5"/>
+        <line x1="150" y1="150" x2="150" y2="290" stroke="rgba(200,150,60,0.4)" stroke-width="1.5"/>
+        <line x1="150" y1="150" x2="29" y2="220" stroke="rgba(200,150,60,0.4)" stroke-width="1.5"/>
+        <line x1="150" y1="150" x2="29" y2="80" stroke="rgba(200,150,60,0.4)" stroke-width="1.5"/>
+        <text x="195" y="60" fill="#5a3a10" font-size="11" text-anchor="middle" font-family="serif">天道</text>
+        <text x="255" y="160" fill="#204010" font-size="11" text-anchor="middle" font-family="serif">阿修罗</text>
+        <text x="210" y="258" fill="#103050" font-size="11" text-anchor="middle" font-family="serif">人道</text>
+        <text x="88" y="258" fill="#103010" font-size="11" text-anchor="middle" font-family="serif">畜生</text>
+        <text x="40" y="160" fill="#502010" font-size="11" text-anchor="middle" font-family="serif">饿鬼</text>
+        <text x="88" y="50" fill="#800000" font-size="11" text-anchor="middle" font-family="serif">地狱</text>
+      </svg>
+      <div class="samsara-center" onclick="showModal('modal-samsara-center')">
+        <span>☯️</span>
+        <span class="samsara-center-text">三毒</span>
+      </div>
+    </div>
+    <div class="section-title">三毒 · 轮回根源</div>
+    <div class="triad-row">
+      <div class="triad-item poison"><div class="triad-title">🐍</div><div class="triad-name">贪</div><div style="font-size:10px;color:#a07060;margin-top:4px;">渴爱执取</div></div>
+      <div class="triad-item poison"><div class="triad-title">🔥</div><div class="triad-name">嗔</div><div style="font-size:10px;color:#a07060;margin-top:4px;">愤怒憎恨</div></div>
+      <div class="triad-item poison"><div class="triad-title">🐷</div><div class="triad-name">痴</div><div style="font-size:10px;color:#a07060;margin-top:4px;">无明愚痴</div></div>
+    </div>
+    <div style="text-align:center;padding:10px 0;color:#8a7060;font-size:14px;">⬇️ 三毒导致轮回 &nbsp;&nbsp; 三学开启解脱</div>
+    <div class="section-title">三学 · 解脱之道</div>
+    <div class="triad-row">
+      <div class="triad-item remedy"><div class="triad-title">📜</div><div class="triad-name">戒</div><div style="font-size:10px;color:#708090;margin-top:4px;">止恶行善</div></div>
+      <div class="triad-item remedy"><div class="triad-title">🧘</div><div class="triad-name">定</div><div style="font-size:10px;color:#708090;margin-top:4px;">摄心一处</div></div>
+      <div class="triad-item remedy"><div class="triad-title">💡</div><div class="triad-name">慧</div><div style="font-size:10px;color:#708090;margin-top:4px;">照见空性</div></div>
+    </div>
+    <div class="section-title">三毒对应三学</div>
+    <div class="card" style="font-size:13px;color:#c0b090;line-height:2.2;">
+      <div>🐍 <strong style="color:#e09060;">贪</strong> → 以 <strong style="color:#80c0e0;">戒</strong> 对治</div>
+      <div>🔥 <strong style="color:#e06060;">嗔</strong> → 以 <strong style="color:#80c0e0;">定</strong> 对治</div>
+      <div>🐷 <strong style="color:#e0c060;">痴</strong> → 以 <strong style="color:#80c0e0;">慧</strong> 对治</div>
+    </div>
+    <div class="section-title">大乘核心</div>
+    <div class="card">
+      <div style="font-size:13px;color:#c0b090;line-height:2.2;">
+        🌱 <strong style="color:#f0c060;">出离心</strong>：认识到轮回是苦，发出出离的决心<br>
+        💎 <strong style="color:#f0c060;">菩提心</strong>：不只自己解脱，发愿度化一切众生<br>
+        🪷 <strong style="color:#f0c060;">空性见</strong>：了解一切法无自性，破除我执法执<br>
+        ☸️ <strong style="color:#f0c060;">六度行</strong>：布施、持戒、忍辱、精进、禅定、智慧
+      </div>
+    </div>
+    <div style="text-align:center;margin:20px 0;">
+      <button class="btn btn-primary" onclick="showModal('modal-six-paramitas')">了解六波罗蜜 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- 每日修行 -->
+<div id="screen-course" class="screen">
+  <div class="top-bar">
+    <button class="btn-nav" onclick="showScreen('screen-menu')">◀ 返回</button>
+    <span style="font-size:14px;color:#c8a870;">每日修行功课</span>
+    <span id="courseCount" style="font-size:12px;color:#8a7060;"></span>
+  </div>
+  <div class="container">
+    <div class="page-header">
+      <div class="page-title" style="font-size:18px;">闻思修 · 日常功课</div>
+      <div class="page-subtitle">修行是24小时的事<br>每完成一项功课，积累善业资粮</div>
+    </div>
+    <div id="courseList" class="course-list"></div>
+  </div>
+</div>
+
+<!-- 弹窗：菩提心 -->
+<div id="modal-bodhicitta" class="modal-overlay" onclick="if(event.target===this)closeModal(this)">
+  <div class="modal-box">
+    <div class="modal-icon">💎</div>
+    <div class="modal-title">菩提心 · 大乘精神内核</div>
+    <div class="modal-body">
+      <p style="margin-bottom:12px;color:#d8c8a8;">菩提心是大乘佛法的根本。<br>没有菩提心，就没有大乘修行。</p>
+      <ul>
+        <li><strong style="color:#f0c060;">世俗菩提心：</strong>发愿度化一切众生，"众生无边誓愿度"</li>
+        <li><strong style="color:#f0c060;">胜义菩提心：</strong>直接证悟空性的智慧心</li>
+      </ul>
+      <hr class="divider">
+      <p style="color:#c8a070;font-weight:bold;margin-bottom:8px;">🌸 发菩提心的四个发愿：</p>
+      <ul>
+        <li>众生无边誓愿度</li>
+        <li>烦恼无尽誓愿断</li>
+        <li>法门无量誓愿学</li>
+        <li>佛道无上誓愿成</li>
+      </ul>
+      <hr class="divider">
+      <p style="color:#a09080;font-size:13px;line-height:2;">念念为众生的是菩萨，念念为自己的是凡夫。<br>菩提心不是一时的冲动，而是在闻思修中不断深化、在日常生活中处处践行的愿力。</p>
+    </div>
+    <button class="modal-close" onclick="closeModal(document.getElementById('modal-bodhicitta'))">🙏 受持菩提心</button>
+  </div>
+</div>
+
+<!-- 弹窗：三毒中心 -->
+<div id="modal-samsara-center" class="modal-overlay" onclick="if(event.target===this)closeModal(this)">
+  <div class="modal-box">
+    <div class="modal-icon">☯️</div>
+    <div class="modal-title">轮回的根源 · 三毒</div>
+    <div class="modal-body">
+      <p style="margin-bottom:14px;color:#d8c8a8;">在佛教的轮回之轮中心，有三种动物象征三毒：</p>
+      <ul style="margin-bottom:14px;">
+        <li>🐍 <strong style="color:#e09060;">蛇</strong>（嗔恚）：嗔心如毒蛇，最容易退失菩提心</li>
+        <li>🐓 <strong style="color:#e0c060;">鸡</strong>（贪欲）：贪心如公鸡啄食，执取不舍</li>
+        <li>🐷 <strong style="color:#a0c060;">猪</strong>（愚痴）：痴心如猪拱地，浑浑噩噩无明</li>
+      </ul>
+      <p style="color:#a09080;font-size:13px;line-height:2;">三毒互相串联：因为痴（无明），所以产生贪（执取）和嗔（排斥）。这三者推动众生在六道中不断轮回。<br><br>
+      <strong style="color:#c8a870;">出离之道：</strong>以戒断贪，以定息嗔，以慧破痴。</p>
+    </div>
+    <button class="modal-close" onclick="closeModal(document.getElementById('modal-samsara-center'))">明白了</button>
+  </div>
+</div>
+
+<!-- 弹窗：六波罗蜜 -->
+<div id="modal-six-paramitas" class="modal-overlay" onclick="if(event.target===this)closeModal(this)">
+  <div class="modal-box">
+    <div class="modal-icon">🪷</div>
+    <div class="modal-title">六波罗蜜 · 菩萨行持</div>
+    <div class="modal-body">
+      <p style="margin-bottom:14px;color:#a09080;font-size:13px;">波罗蜜意为"到达彼岸"，六度是菩萨到达觉悟彼岸的六种修行：</p>
+      <ul>
+        <li>🎁 <strong style="color:#f0c060;">布施波罗蜜：</strong>舍离执取，给予众生利益（财施/法施/无畏施）</li>
+        <li>📜 <strong style="color:#f0c060;">持戒波罗蜜：</strong>守持戒律，清净身口意业</li>
+        <li>🕊️ <strong style="color:#f0c060;">忍辱波罗蜜：</strong>忍受逆境，不生嗔恚</li>
+        <li>🔥 <strong style="color:#f0c060;">精进波罗蜜：</strong>勤修善法，不懈怠放逸</li>
+        <li>🧘 <strong style="color:#f0c060;">禅定波罗蜜：</strong>摄心一处，修习止观</li>
+        <li>💡 <strong style="color:#f0c060;">智慧波罗蜜：</strong>了悟空性，破除无明</li>
+      </ul>
+      <p style="margin-top:12px;color:#a09080;font-size:13px;line-height:2;">这六度不是分开的，而是相互贯穿。真正的布施需要智慧，真正的持戒需要定力，真正的智慧需要布施来庄严。</p>
+    </div>
+    <button class="modal-close" onclick="closeModal(document.getElementById('modal-six-paramitas'))">发愿修持六度</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===================================================
+//  数据
+// ===================================================
+const REALMS = [
+  {name:'佛界',icon:'☸️',cls:'r-buddha',
+   title:'佛界 · 究竟觉悟',
+   body:'佛界是十法界的最高境界，代表彻底觉悟、圆满解脱的状态。<br><br><strong style="color:#c8a030;">核心特征：</strong>断除一切烦恼障和所知障，证得无上正等正觉，具足智慧德、解脱德、法身德三德。<br><br><strong style="color:#c8a030;">大乘意义：</strong>成佛不只是自己解脱，而是具足无量善巧方便，度化一切众生。',
+   hint:'一念圆满觉知，当下即是佛界'},
+  {name:'菩萨界',icon:'🪷',cls:'r-bodhisattva',
+   title:'菩萨界 · 自利利他',
+   body:'菩萨意为"觉有情"——自己觉悟，同时帮助众生觉悟。<br><br><strong style="color:#c8a030;">核心特征：</strong>发菩提心，行六波罗蜜，念念为众生。<br><br><strong style="color:#c8a030;">三个条件：</strong>出离心 + 菩提心 + 空性见',
+   hint:'一念慈悲利他，即是菩萨境界'},
+  {name:'缘觉界',icon:'🌿',cls:'r-pratyeka',
+   title:'缘觉界 · 因缘觉悟',
+   body:'缘觉是通过观察自然界的缘起法则而独自觉悟的修行者。<br><br><strong style="color:#c8a030;">觉悟方式：</strong>观察十二因缘，了悟一切皆是缘起，无有自性。',
+   hint:'观缘起性空，独自觉悟'},
+  {name:'声闻界',icon:'📿',cls:'r-sravaka',
+   title:'声闻界 · 听闻解脱',
+   body:'声闻是听闻佛陀教法而走向解脱的修行者。<br><br><strong style="color:#c8a030;">修行方法：</strong>听闻四圣谛，依戒定慧三学，证得四果。<br><br><strong style="color:#c8a030;">大乘观点：</strong>声闻乘是修行的基础，大乘建立在出离心的基础上。先有出离心，再发菩提心。',
+   hint:'听闻正法，依教奉行'},
+  {name:'天道',icon:'✨',cls:'r-heaven',
+   title:'天道 · 福报享乐',
+   body:'天道是六道中福报最好的道。天人寿命长、享受殊胜乐报。<br><br><strong style="color:#c8a030;">缺陷：</strong>福报享尽即堕落，且在极大享乐中难以生起出离心。',
+   hint:'善业积累生天，福报有尽仍轮回'},
+  {name:'阿修罗',icon:'⚔️',cls:'r-asura',
+   title:'阿修罗道 · 好胜嗔恨',
+   body:'阿修罗有天道的福报，但充满嗔恨和嫉妒，常与天道争战。<br><br><strong style="color:#c8a030;">对治方法：</strong>修忍辱，放下嗔恨和争胜之心。',
+   hint:'嗔恨嫉妒好争胜，阿修罗心时时察'},
+  {name:'人道',icon:'🧘',cls:'r-human',
+   title:'人道 · 修行最佳道',
+   body:'人道是六道中最适合修行的地方！<br><br><strong style="color:#c8a030;">为什么人道最殊胜：</strong>既有苦（激发出离心），又有乐（有精力修行），有理性能听闻佛法。<br><br>"人身难得如盲龟浮木"——能得人身极其珍贵。',
+   hint:'人身难得，莫要虚度此生'},
+  {name:'畜生道',icon:'🐾',cls:'r-animal',
+   title:'畜生道 · 愚痴贪欲',
+   body:'畜生道因强烈的愚痴和贪欲堕入，以本能驱动，无法听闻佛法。<br><br><strong style="color:#c8a030;">修行启示：</strong>正知力就是突破畜生心的法宝。了了分明，不随习气转。',
+   hint:'了了分明，不随习气，出离畜生心'},
+  {name:'饿鬼道',icon:'👻',cls:'r-hungry',
+   title:'饿鬼道 · 贪欲无尽',
+   body:'饿鬼道众生因贪欲永远无法满足。<br><br><strong style="color:#c8a030;">对治方法：</strong>修布施，练知足。"知足者常乐"——布施能对治悭吝，培养舍离的心。',
+   hint:'布施与知足，是饿鬼道的出路'},
+  {name:'地狱道',icon:'🔥',cls:'r-hell',
+   title:'地狱道 · 嗔火焚身',
+   body:'地狱是苦难最重的地方，由极重的恶业所感召。<br><br><strong style="color:#c8a030;">业因：</strong>嗔恚心最重。<br><br><strong style="color:#c8a030;">对治方法：</strong>修忍辱，培养慈悲心。"嗔是心中火，能烧功德林"。',
+   hint:'嗔是心中火，忍辱是清凉'}
+];
+
+const KARMA_SCENES = [
+  {tag:'职场情境',
+   scene:'你的同事在会议上否定了你精心准备的方案，并且在众人面前显得有些傲慢。你内心感到一阵烦躁和委屈。',
+   choices:[
+     {text:'😤 当场据理力争，指出他的方案哪里不如你的，维护自己的尊严',karma:-8,type:'bad',result:'当场争论让会议陷入对抗气氛，同事更加防御，你的挫败感反而加重。这是嗔心的作用——"嗔是心中火，能烧功德林"。修行人知道：发脾气是在用别人的错误惩罚自己。',title:'🔥 嗔心升起'},
+     {text:'😶 默默忍气吞声，表面不说，但内心一直耿耿于怀',karma:-3,type:'mid',result:'压抑并不等于忍辱。忍而不化，积累的是更深的嗔恨种子。真正的忍辱需要智慧：看见苦的来源，了解无常的本质，而不是强行压制。',title:'⚠️ 表忍内积'},
+     {text:'🙏 平静感谢同事的分享，之后私下沟通，用慈悲心理解他当时的状态',karma:+12,type:'good',result:'这是菩萨行的体现！平静回应并不是软弱，而是定力的表现。私下沟通是智慧，理解对方是慈悲。"忍辱波罗蜜"——真正的忍辱是带着慈悲的理解，不是委屈的忍耐。',title:'✨ 定力慈悲'},
+     {text:'💡 觉察到自己的委屈感，在心中做一个转念：这是考验我修行的机会',karma:+8,type:'good',result:'觉察是修行的第一步！能够在情绪升起的瞬间觉察到，并把它转化为修行的机会，这正是"历事炼心"的精神。每一次逆境都是让定慧增长的因缘。',title:'🌸 觉察转念'}
+   ]},
+  {tag:'饮食情境',
+   scene:'你在餐厅点了一道非常期待的菜，但端上来的味道让你大失所望。',
+   choices:[
+     {text:'😠 向服务员发火，要求退菜，抱怨厨师水平差',karma:-10,type:'bad',result:'对美食的强烈执着和嗔恨，是贪心的反面。佛法中，饮食知量的要义是：为利益众生、精进修行而健康饮食，而不是以满足口欲为目的。嗔心使你的心远离平静。',title:'🔥 贪嗔连起'},
+     {text:'🍽️ 默默吃完，但心里一直在想这顿浪费了',karma:-2,type:'mid',result:'念念抱怨是微细的嗔心。食物已经在面前，念念在悔恨过去，是习气在作祟。佛法教我们：当下是最真实的，让心安在当下，才是正念饮食。',title:'⚠️ 念念遗憾'},
+     {text:'🙏 接受食物本来的味道，想到有饭吃已是福报，心生感恩',karma:+10,type:'good',result:'这是"饮食知量"的真谛！饮食知量不只是吃适量，更是心的状态——不跟贪嗔相应。想到有饭可吃是福报，能保持感恩心，这是修行人在饮食中的智慧。',title:'✨ 感恩知足'},
+     {text:'🌿 观察到自己升起了失望感，觉察这个感受，然后放下',karma:+8,type:'good',result:'感受觉察，知幻即离——这是正知力的体现！感受升起不是问题，问题在于执取。觉察感受而不被它带走，正是四念住中"受念住"的修行。',title:'🌸 受念住修行'}
+   ]},
+  {tag:'人际情境',
+   scene:'一位老朋友请你帮忙，但这件事需要你花费大量时间精力，而且你当时已经很疲惫了。',
+   choices:[
+     {text:'😤 直接拒绝，心想：凭什么每次都找我？',karma:-6,type:'bad',result:'嗔心和贪著于自我的安乐。修行人需要觉察：拒绝本身没有问题，但带着嗔恨和算计的拒绝，是心的问题。大乘精神是"甘愿受，欢喜做"——但这也需要有智慧的取舍。',title:'🔥 嗔恨回拒'},
+     {text:'😟 勉强答应，但内心充满抵触，边做边怨',karma:-3,type:'mid',result:'"甘愿受，欢喜做"才是真正的利他。内心带着抵触去帮助，表面是善业，但嗔心的种子在滋长。修行教我们：如果帮，就全心全意；如果真的无力，就慈悲地说明并建议其他方案。',title:'⚠️ 嘴善心苦'},
+     {text:'💬 真诚告诉朋友你现在的状态，一起商量减轻负担的方案',karma:+10,type:'good',result:'真诚是修行人的必杀技！这是智慧慈悲的结合：既尊重自己的状态，又真心关怀朋友的需求。没有欺骗，没有表演，真实的沟通本身就是菩萨行。',title:'✨ 智慧慈悲'},
+     {text:'🙏 发现这是帮助他人的机会，调整心态，尽力去做，不计回报',karma:+12,type:'good',result:'这是布施波罗蜜！无所求的付出是最纯粹的善业。在疲惫中仍然提起菩提心去帮助他人，是在训练利他心，是修行功夫的真实检验。随着定力增长，这样的付出会越来越自然。',title:'🪷 布施波罗蜜'}
+   ]},
+  {tag:'内心情境',
+   scene:'你刚刚听完一场佛法开示，觉得受益很深。但回家的路上，开始刷手机，很快就把刚刚的所有感悟都忘了。',
+   choices:[
+     {text:'📱 继续刷，反正感悟的东西以后再想也来得及',karma:-8,type:'bad',result:'这正是"弃法"的表现——把修行变成了生活之余的消遣。法是要在心中不断忆念保持的，才能转变观念。信息的洪流会迅速冲走珍贵的善种子，每次不及时思惟都是浪费法的机会。',title:'🔥 浪费法缘'},
+     {text:'📝 意识到忘了，赶紧找个本子把记得的写下来',karma:+6,type:'good',result:'记录是"闻思修"中"闻"和"思"衔接的好方法！写下来不只是记忆，而是在梳理和思考。这个行动本身就是在保护善种子，让法在心中多转一转。',title:'✨ 记录保种'},
+     {text:'🧘 放下手机，在心中慢慢回味刚才的开示，让这些法在心中转',karma:+12,type:'good',result:'这是"思"的功夫！闻思修中，"思"是最容易被跳过却最关键的环节。把听到的法在心中反复忆念，思惟到改变自己的观念为止，才是真正的消化和吸收。',title:'🪷 忆念思惟'},
+     {text:'💡 发现自己刚刷了手机，觉察这个行为，马上放下，回到正念',karma:+8,type:'good',result:'觉察和即时调整是修行的核心技能！"重新调整，再来一遍"——发现习气当下就能拉回来，不需要等到晚上复盘。这种觉察力正是正知力的培养，定力和慧力的基础。',title:'🌸 觉察拉回'}
+   ]},
+  {tag:'情感情境',
+   scene:'你在亲密关系中，对方做了一件让你不开心的事。你内心升起了评判和委屈。',
+   choices:[
+     {text:'💢 立刻用言语表达不满，指出对方的问题所在',karma:-6,type:'bad',result:'嗔心驱动的表达往往带来伤害。两个人的关系最终面对的还是自己——对方的问题是镜子，映照出自己内心的执取和习气。先处理自己的心，再沟通，效果会完全不同。',title:'🔥 嗔心伤人'},
+     {text:'😶 什么都不说，把委屈压下去，假装没事',karma:-4,type:'mid',result:'压抑不是放下。压抑是把嗔恨种子埋得更深，将来因缘成熟时更大爆发。真正的修行是觉察这个委屈的根源——是什么执着导致了这个委屈？',title:'⚠️ 压抑积累'},
+     {text:'🙏 先觉察自己的委屈感，问自己：这个评判背后是什么执着？',karma:+10,type:'good',result:'反求诸己，这是修行人的功夫！委屈的升起是因为有期望，期望源于执取。觉察到这个连锁反应，就找到了根源。从内心松动执着，委屈自然化解，关系自然改善。',title:'🌸 反求诸己'},
+     {text:'💕 带着理解和慈悲，真诚地和对方分享自己的感受，同时倾听对方',karma:+12,type:'good',result:'智慧 + 慈悲的结合！如实表达自己的感受（不攻击对方），放空倾听对方（真正理解），这是最高级的沟通方式，也是菩萨心的体现。爱的四种美：尊重、欣赏、祝福、成长。',title:'✨ 慈悲沟通'}
+   ]},
+  {tag:'慷慨情境',
+   scene:'你路过一个乞丐，他看起来非常困苦。你口袋里有零钱。',
+   choices:[
+     {text:'🚶 快步走过，假装没看见，心里想：这不关我的事',karma:-5,type:'bad',result:'对苦难的漠视，是慈悲心未开的表现。"不化众生戒"——大乘修行人对一切有情众生都有教化、关怀的责任。看见苦难而无动于衷，是菩提心的缺失。',title:'⚠️ 漠视苦难'},
+     {text:'🤔 想给但犹豫，担心他拿去买酒，最终没有给',karma:-1,type:'mid',result:'布施时加太多条件，是悭吝的微细表现。当然布施需要智慧（法施往往胜于财施），但这里更多是在找理由不施舍。布施最重要的是放下执取的心。',title:'⚠️ 附条件布施'},
+     {text:'💰 给他一些钱，并且对他微笑，心里祝福他离苦得乐',karma:+10,type:'good',result:'布施 + 慈悲心祝福，是菩萨行！财施帮助他的物质需求，慈悲心的祝福则是更深的关怀。"三轮体空"——施者、受者、所施之物都无自性，这样的布施功德最大。',title:'✨ 布施慈悲'},
+     {text:'🙏 给他钱，并念一声阿弥陀佛，为他回向，祈愿他有机会听闻佛法',karma:+14,type:'good',result:'财施加法施！不只给予物质，还为他祈愿结下佛法的缘，是真正的菩萨行。"随缘度化"——在日常生活的每个相遇中，都是度化的机会。',title:'🪷 财施法施'}
+   ]},
+  {tag:'时间情境',
+   scene:'今天有一段自由时间，你本来计划要诵经打坐，但突然想看一部想看很久的电影。',
+   choices:[
+     {text:'🎬 管他的，先看电影，以后有的是时间修行',karma:-8,type:'bad',result:'这是"念死无常"的反面！生命每天都在减少，修行上还没有成就，却在说"以后再修"。时间是不等人的，每一次选择娱乐而放下修行，都是让习气更深一层。',title:'🔥 放逸懈怠'},
+     {text:'😐 强迫自己先修行，但心里一直惦记着电影，打坐也坐不下去',karma:+2,type:'mid',result:'身在修行，心在电影——这是功夫不足的表现，但至少选择了先修行。可以用这次体验来观察：是什么在拉扯？是什么欲望让你无法安住？这本身就是正知力的练习。',title:'⚠️ 身修心散'},
+     {text:'🧘 先完成功课，再看电影，修行完成有法喜，看电影也更自在',karma:+10,type:'good',result:'这是有次第的生活管理！先完成重要的事（修行），再做喜欢的事（娱乐）——这不是压抑，而是有序。法喜充满之后的放松是真正的放松，不是用娱乐填补内心空洞。',title:'✨ 有序生活'},
+     {text:'💡 觉察到这个选择，思惟：这部电影和打坐哪个对生命更有意义？然后做选择',karma:+8,type:'good',result:'这是慧力的体现！面对选择时先觉察，然后用智慧做判断——这正是正知而行。每一个微小的选择都在塑造你的未来，带着觉知做选择，就是在修行。',title:'🌸 智慧抉择'}
+   ]},
+  {tag:'修行情境',
+   scene:'你最近修行很顺利，感觉进步很快，开始觉得自己比周围很多人修得好。',
+   choices:[
+     {text:'😏 内心确实有点得意，觉得自己有些境界了，开始评判别人修行不如自己',karma:-12,type:'bad',result:'这是修行中最危险的陷阱！"我慢如高山，法水不入"——傲慢心一起，所有的修行成果都开始流失。越觉得自己修得好，越要检查是不是在滋长慢心。真正有修的人，是越来越谦卑的。',title:'🔥 慢心大起'},
+     {text:'🤔 感到高兴，但同时有点担心这是不是幻觉',karma:+3,type:'mid',result:'这份警觉是好的！对"进步感"保持怀疑，是智慧的表现。真正的修行进步不是感觉良好，而是面对逆境时烦恼减少了，定力实实在在增强了。',title:'⚠️ 保持警觉'},
+     {text:'🙏 生起感恩心：感谢善知识、感谢三宝，更加谦卑精进',karma:+12,type:'good',result:'真正的修行进步必然伴随着更深的谦卑和感恩！能有修行的机会，是无数善缘具足的结果。感恩三宝、善知识、父母、众生，是菩萨心的自然流露。',title:'✨ 谦卑感恩'},
+     {text:'🪞 把这个"进步感"拿来检验：遇到逆境时，我的烦恼真的减少了吗？',karma:+10,type:'good',result:'这是最实际的修行检验！修行的真实改变是：业障现前、遇到考验时，是正念做主还是烦恼习气做主？用实际境界检验，才是真正的修行态度，而不是在感觉良好中自欺。',title:'🌸 实际检验'}
+   ]},
+  {tag:'布施情境',
+   scene:'你的朋友向你借钱，但你知道他可能还不上，而且你自己也不宽裕。',
+   choices:[
+     {text:'💸 借，但内心忐忑，边借边想他肯定还不上，开始后悔',karma:-2,type:'mid',result:'带着怨悔的布施是最低质量的布施。布施的精神是"三轮体空"——施者、受者、所施物皆无自性。既然借了，就放下对结果的执取。否则不如坦诚地说明自己的情况。',title:'⚠️ 施后悔恼'},
+     {text:'🚫 直接拒绝，理由是我也不宽裕（但其实还是有点钱的）',karma:-5,type:'bad',result:'悭吝是饿鬼道的业因。但这里也需要智慧分辨：有时候说"不"是对的，但出于纯粹的悭吝而拒绝，是贪心的表现。布施的质量在于内心的舍离，不在于金额的多少。',title:'⚠️ 悭吝拒绝'},
+     {text:'🙏 真诚告诉他我的情况，如果能帮就给一个能力范围内的金额，作为布施而非借贷',karma:+12,type:'good',result:'智慧 + 慈悲的最佳示范！真诚沟通（没有虚伪），能力范围内的布施（没有超出自己承担范围），以布施心给予（放下对归还的执取）——这是菩萨行的智慧体现。',title:'✨ 智慧布施'},
+     {text:'💬 借给他，同时真诚地帮他分析经济状况，共同想解决方案',karma:+10,type:'good',result:'财施 + 法施的结合！给他钱（帮助眼前的困难），也给他方法（帮助长远的解脱）。这是真正的利益对方，而不只是满足当下的需求。菩萨的利他是有智慧的利他。',title:'🪷 财施法施'}
+   ]},
+  {tag:'终极情境',
+   scene:'在最深的夜里，你独自静坐，觉察到内心有一个声音在问：我这一生，真正做了什么对自己生命有意义的事？',
+   choices:[
+     {text:'😞 被这个问题压倒，陷入焦虑和自责，越想越难受',karma:-5,type:'bad',result:'焦虑和自责是修行路上的阻碍。圣严法师说"面对、接受、处理、放下"——先面对这个问题，接受当下的状态，再想如何处理，最后放下对结果的执取。自责不是反省，是慢心的另一面。',title:'🔥 焦虑自责'},
+     {text:'🌙 被这个问题触动，决定从明天开始认真修行',karma:+4,type:'mid',result:'"明天开始"是修行人常见的陷阱。修行不是从明天开始的，是从这一刻，从这一念开始的。当下这个觉察的心，就是修行的开始。',title:'⚠️ 明日修行'},
+     {text:'🙏 把这个问题作为礼物，觉察当下这一刻，感恩还有机会修行，发愿从当下出发',karma:+15,type:'good',result:'这是最深刻的觉醒时刻！"昨日种种，譬如昨日死；今日种种，譬如今日生。"每一刻都是新的开始。感恩还有这个觉察的机会，发愿从当下这一念开始精进——这就是菩提心的种子。',title:'🌸 当下觉醒'},
+     {text:'💎 发现这个觉察本身就是修行，安住在这份宁静的觉知中，不需要答案',karma:+12,type:'good',result:'觉知本身就是修行！这份宁静的觉察，不追逐、不排斥、清清楚楚——这已经接近正念禅定的境界。"修行是24小时的事"，此刻你正在修行中。安住于此，就是最好的答案。',title:'✨ 安住觉知'}
+   ]},
+  {tag:'购物消费情境 · 十重戒之贪',
+   scene:'今天是双十一促销日，你看到购物车里塞满了很多"折扣很大"但并非真正需要的东西。你的手指悬在"结算"按钮上。',
+   choices:[
+     {text:'🛒 清空购物车！打折就是省钱，不买就亏了',karma:-6,type:'bad',result:'贪欲以"省钱"为借口，实则喂养内心的匮乏感和执取。佛法是"知足常乐"——不是你拥有了足够多才满足，而是内心不再追逐更多时，才真正富足。',title:'🔥 贪欲驱动'},
+     {text:'😟 纠结半天，最后还是买了，然后后悔',karma:-3,type:'mid',result:'明知不该却无法自控——这正是烦恼习气做主的表现。事后后悔比事前觉察容易，但真正的修行是在贪念升起的当下看见它、放下它。',title:'⚠️ 随贪后悔'},
+     {text:'🧘 问自己：我真的需要这个东西吗？没有它我的生活会受影响吗？只买真正需要的',karma:+10,type:'good',result:'以正念审视消费——这是持戒在生活中的具体实践。每一次"不买"都是对贪欲的一次对治，每一次"够了"都是对知足的一次训练。',title:'✨ 正念消费'},
+     {text:'🙏 清理购物车，把本来要花的钱拿出一部分布施给更需要的人',karma:+14,type:'good',result:'从消费主义到布施——这一念转，就是从贪到舍、从自我到利他的转变。物质越少，心越自由；布施越多，心越富足。',title:'🪷 舍贪行施'}
+   ]},
+  {tag:'八卦闲聊情境 · 十重戒之口业',
+   scene:'同事们在茶水间热烈讨论另一个同事的私事，看到你来了，热情地拉你加入。"你知道吗，他最近……"',
+   choices:[
+     {text:'🗣️ 加入讨论，把自己知道的也说出来，感觉很融入',karma:-7,type:'bad',result:'背后议论他人是非，是口业中最常见的违犯。看似无伤大雅的八卦，实则滋养了评判心、分别心。佛法中，"说四众过"不只是批评出家人，背后议论任何人都是口业。',title:'🔥 随喜口业'},
+     {text:'😶 站在旁边不说话，但心里暗暗听着，觉得有趣',karma:-3,type:'mid',result:'嘴上不说，心却参与——这比直接参与更隐蔽，但口业的根源在内心。听八卦时内心的兴奋感，就是贪嗔痴的微细运作。',title:'⚠️ 心随语转'},
+     {text:'🌿 微笑着说："这个不太好吧，不如聊聊工作？"自然地引导话题转向正面',karma:+10,type:'good',result:'善巧方便地止息口业——既有原则（不参与），又有智慧（不尴尬地引导）。这是菩萨的"同事摄"——与人为善，但不与人同流。',title:'✨ 善巧止语'},
+     {text:'💡 觉察到自己对八卦的好奇心，问自己：我为什么对别人的私事这么感兴趣？',karma:+8,type:'good',result:'好奇心的背后往往是：比较心（他不如我，我暗自庆幸）、评判心（他做错了，我来判断）、空虚心（自己的生活无趣，需要别人的故事填补）。觉察这些，就是修行的开始。',title:'🌸 觉察动机'}
+   ]},
+  {tag:'娱乐放逸情境 · 十重戒之懈怠',
+   scene:'晚上十点半，你已经刷了两个小时的短视频。明天还有重要的修行功课，但你告诉自己"再看一会就睡"。',
+   choices:[
+     {text:'📱 继续刷，反正明天的事情明天再说',karma:-9,type:'bad',result:'放逸懈怠是修行最大的敌人之一。每一次"再看一会"都是在喂养散乱的习气。碎片化的娱乐就像精神酒精——不直接造大恶，但让正念沉睡，戒体羸弱。',title:'🔥 放逸成习'},
+     {text:'😴 刷到自然困了才睡，明天再补功课',karma:-4,type:'mid',result:'把修行当成了"可补的功课"——这个心态本身就是问题。修行不是学分，错过了就是错过了。每次推迟修行，都是在对自己说：修行不重要。',title:'⚠️ 明日复明日'},
+     {text:'🧘 觉察到自己在拖延，立刻放下手机，吉祥卧入睡，作光明想',karma:+12,type:'good',result:'这是正知力的体现！在放逸的当下觉察到，然后马上做出正确的选择。睡眠瑜伽不只是睡觉的方式，更是在每一夜的入口处守护自己的正念。',title:'✨ 正知截断'},
+     {text:'📿 关掉手机，花十分钟静坐回顾今天：我这一天的时间花在哪里了？',karma:+10,type:'good',result:'每日反思是闻思修的重要一环。不是自责地反省，而是清醒地看见自己的时间流向了哪里。看见，是改变的第一步。',title:'🌸 反思觉察'}
+   ]},
+  {tag:'闻思修次第情境 · 学习佛法',
+   scene:'你最近在同时看三本佛经、两个法师的讲法视频、还加入了一个禅修打卡群。感觉自己很精进，但其实每一样都只了解了皮毛。',
+   choices:[
+     {text:'📚 继续同时学多个，广学多闻才是硬道理',karma:-4,type:'mid',result:'这不是精进，是贪多嚼不烂。闻思修的次第是：先一门深入，在一位善知识的教导下扎实打好基础。东学一点西学一点，到头来哪一样都没有真正内化。',title:'⚠️ 贪多不化'},
+     {text:'😐 减少到两个，但还是很难深入',karma:+3,type:'mid',result:'减少数量是好的开始。但真正的深入不在于学多少，而在于"思"了多少。闻了之后，有没有反复思惟到改变观念？这才是关键。',title:'⚠️ 闻而不思'},
+     {text:'🎯 选一个法门、一位善知识，先深入学到有体悟，再广学',karma:+12,type:'good',result:'"一门深入，长时熏习"——这是闻思修的正道。把一个法门修好了，自然万法皆通。阿底峡尊者有152位老师，但他在每位老师那里都是学到有成就了才离开。',title:'✨ 一门深入'},
+     {text:'📝 放下新内容，把已经学到的正知见反复思惟、写成笔记、在生活中实践',karma:+14,type:'good',result:'闻→思→修！你已经在做最关键的一步——"思"。把听到的法在心中转，反复忆念，思惟到改变观念为止。这才是真正的学习，不是信息的堆积。',title:'🪷 闻思结合'}
+   ]},
+  {tag:'戒定慧次第情境 · 修行方法',
+   scene:'你接触佛法一年了，觉得持戒太束缚，想直接学禅修打坐追求"开悟"。有人说"戒是初学者的，我直接修定修慧就行"。',
+   choices:[
+     {text:'🧘 对，直接打坐修定，戒律太麻烦了',karma:-10,type:'bad',result:'没有戒的基础，修定如沙上建塔。佛陀灭度前叮嘱"以戒为师"——这不是对初学者的要求，是对所有修行人、乃至等觉菩萨的要求。跳过戒的定，最多是"邪定"。',title:'🔥 弃戒求定'},
+     {text:'🤔 先修定，戒以后再说吧',karma:-5,type:'bad',result:'戒定慧的次第不能颠倒。戒是防火墙——没有戒的保护，定境中遇到的境界你根本无力应对。就像没有地基就盖高楼，越高越危险。',title:'⚠️ 次第错乱'},
+     {text:'📜 老老实实从持戒开始，在日常生活的每一件小事中训练戒力',karma:+12,type:'good',result:'"以戒为师，由戒生定，由定发慧"——这是佛陀灭度前最后的教导。持戒不是束缚，是保护。当你真正理解了戒的精神，就会发现戒是让你自由的基础。',title:'✨ 次第正行'},
+     {text:'🙏 一边持戒一边学教理，用闻思修的次第逐步深入戒定慧',karma:+14,type:'good',result:'闻思修（方法）+ 戒定慧（内容）= 完整的修行体系。闻是学教理，思是内化知见，修是付诸实践。而这一切都要以戒为基础。你选择的这条路，是最稳健、最安全的。',title:'🪷 圆满次第'}
+   ]}
+];
+
+const QUIZ_QUESTIONS = [
+  // ━━ 基础概念（保留原有10题） ━━
+  {q:'大乘佛法中，"戒"的最根本精神是什么？',
+   options:['A. 规定不能做的坏事清单','B. 利乐一切有情众生，以菩提心和智慧为基础的清净行持','C. 比世间法律更严格的行为准则','D. 只有出家人需要遵守的戒律'],
+   ans:1,explain:'大乘戒法的精神是：在十法界中对一切有情无情所有众生持清净戒，利益一切众生，断一切恶，修一切善，度一切众生，目的是成佛。它远超世间善法，具备菩提心和智慧，能让自身清净、走向解脱道。'},
+  {q:'"戒体"是什么？它在哪里发挥作用？',
+   options:['A. 戒律条文的书本','B. 受戒仪式的现场','C. 受戒之后在阿赖耶识里种下的善种子，能防非止恶','D. 持戒时的身体姿势'],
+   ans:2,explain:'戒体是受戒之后，在阿赖耶识里的善种子。当遇到可能破戒的境界时，戒体会本能地站出来提醒我们。持戒不只是行为上的规范，更是在不断熏陶阿赖耶识里的种子，从根源处清净业力障垢。'},
+  {q:'为什么遮戒（如不饮酒、不歌舞等）对修行人特别重要？',
+   options:['A. 因为这些行为本身是有罪的','B. 因为修行人比俗人更容易被追究责任','C. 因为修行人如白纸，细微的过失影响更大，遮戒是保护修行人的','D. 因为遮戒可以积累更多功德'],
+   ans:2,explain:'如《小止观》公案：黑纸上多滴墨汁影响不大，但白纸上一个污点就非常刺眼。修行人的身心越清净，细微的戒律违犯对修行的影响越大。遮戒是佛陀看见了我们细微难以察觉的烦恼习气而制定的保护。'},
+  {q:'五戒中，"不杀生"更深层的含义是什么？',
+   options:['A. 只是不杀动物','B. 规范一言一行，一个眼神、一句话都不伤害对方','C. 不打蚊子','D. 成为素食主义者'],
+   ans:1,explain:'"不杀生"更内在的含义是规范自己的一言一行。一个眼神，一次不经意的言语，都有可能伤害到对方。觉察自己的言行，是守戒的基本功。不杀生，从不伤害开始。'},
+  {q:'闻思修三学中，哪个环节最容易被跳过，却又最为关键？',
+   options:['A. 闻（听法）','B. 思（思惟）','C. 修（实践）','D. 三个同等重要'],
+   ans:1,explain:'"思"是最关键的中间环节。很多人说"我都知道，可是做不到"，正是因为缺少了思惟的过程。思惟不是偶尔想一想，而是要反复思惟到改变自己的观念为止。因为意业先变，身口业才会正确。'},
+  {q:'大乘佛法中"菩提心"包括哪两种？',
+   options:['A. 世俗菩提心和出世菩提心','B. 自利菩提心和利他菩提心','C. 世俗菩提心（发愿度众生）和胜义菩提心（证悟空性）','D. 初发心菩提心和圆满菩提心'],
+   ans:2,explain:'世俗菩提心是发愿度化一切众生的利他愿心；胜义菩提心是直接证悟空性的智慧心。两者相辅相成——有了世俗菩提心的愿力，修行才有方向；有了胜义菩提心的空性智慧，菩萨行才不会落入执取。'},
+  {q:'十法界的核心理解是什么？',
+   options:['A. 十个不同的宇宙空间','B. 十种不同的修行方法','C. 十种心的境界，一念嗔即地狱，一念慈悲即菩萨','D. 十个佛国净土'],
+   ans:2,explain:'十法界不只是代表十种不同的世界，更是当下心的境界。一念嗔心起，即是地狱境界；一念贪欲升，即是饿鬼境界；一念慈悲利他，即是菩萨境界；一念圆满觉知，即是佛界。'},
+  {q:'为什么说"人道是六道中最适合修行的"？',
+   options:['A. 因为人道是最安全舒适的','B. 人道既有苦（激发出离心）又有乐（有精力修行），且有理性能听闻佛法','C. 因为人道寿命最长','D. 因为人道最聪明'],
+   ans:1,explain:'"人身难得如盲龟浮木"——能得人身极其珍贵。人道的特殊性：既有足够的苦（能激发出离心），又有足够的乐（有精力修行）；有理性和智慧，能听闻佛法，能做出选择。这是六道中无与伦比的修行条件。'},
+  {q:'戒定慧三学的正确次第是什么？',
+   options:['A. 先慧后定再戒','B. 先定后戒再慧','C. 戒定慧同步修','D. 以戒为基础，由戒生定，由定发慧'],
+   ans:3,explain:'"以戒为师，由戒生定，由定发慧"——这是佛陀灭度前的遗嘱。戒是修行的地基，持戒清净才能修得定力，定力深厚才能开发智慧。次第不能颠倒，就像盖房子不能从屋顶开始一样。'},
+  {q:'"正知力"是什么，它是如何培养的？',
+   options:['A. 背诵佛经的能力','B. 对当下心的状态清清楚楚、明明白白的观照，通过行住坐卧念念分明来培养','C. 预知未来的神通','D. 分辨善恶的道德判断力'],
+   ans:1,explain:'正知力是对你当下心的状态清清楚楚、明明白白的观照——这是智慧的来源。培养方法：行住坐卧每个动作都清楚，每句话都清清楚楚，每个起心动念都了了分明。这就是般若慧观的训练。'},
+
+  // ━━ 十重戒·现代生活场景（新增35题） ━━
+  {q:'【重一·杀生戒】你刷到一条令人愤怒的新闻，网友纷纷在评论区攻击当事人。你觉得那个人"活该被骂"。以下哪种行为最符合"不杀生戒"？',
+   options:['A. 加入评论区的攻击，用最狠的话骂他','B. 点赞那些骂得最凶的评论，默默支持','C. 觉察到内心的嗔恨和"想要他完蛋"的冲动，不参与攻击，并念一句佛号回向','D. 转发到自己的朋友圈让大家一起骂'],
+   ans:2,explain:'重一"杀生戒"：不杀害一切生命。在网络时代，语言暴力、网络攻击、内心诅咒——都是"杀"的现代形式。当你内心想要消灭、否定、伤害对方时，已经违犯了杀生戒的精神。觉察这份嗔恨，放下它，才是真正的持戒。'},
+  {q:'【重一·杀生戒】关于"不杀生"，以下哪一项最符合戒律的深层精神？',
+   options:['A. 只要不吃肉就是持戒','B. 不止不杀，还包括不伤害——语言、眼神、态度都不伤人','C. 只要不亲手杀，吃三净肉也可以','D. 杀生戒只是出家人的事'],
+   ans:1,explain:'不杀生戒的精髓是"不伤害"——不只是不杀害生命，还包括：不用语言伤人、不用冷漠的态度冷暴力、不用憎恨的内心诅咒。当你在心里"杀"一个人（希望他消失、希望他倒霉），这一念已经是杀心。'},
+  {q:'【重二·偷盗戒】你在公司打印了几份私人文件、拿了几支笔回家用。你觉得"反正公司不差这点"。这属于？',
+   options:['A. 正常，大家不都这样吗','B. 虽然不妥但金额太小了无所谓','C. 违反了偷盗戒——"不与取"不论金额大小，未经允许取用他人/公家物品即是偷盗','D. 只要没被发现就不算'],
+   ans:2,explain:'重二"偷盗戒"：不偷盗，即"不与取"——未经对方同意而取用，不论金额大小。公司的文具、公家的资源、他人的时间精力——只要未经允许而取用，都是偷盗的微细形式。修行人在最细微处也要保持觉知。'},
+  {q:'【重二·偷盗戒】关于"不偷盗"的现代理解，以下哪一项最准确？',
+   options:['A. 只指偷东西','B. 包括侵占他人知识产权、偷税漏税、浪费公家资源、在关系中只索取不给予','C. 金额大的才算，小的不算','D. 只要别人不知道就不算偷'],
+   ans:1,explain:'偷盗戒在现代生活中的延伸非常广泛：下载盗版、抄袭他人创意、上班摸鱼浪费公司时间、在关系中一味索取——都是"不与取"。更深层地说，懈怠放逸浪费自己修行的时间，是在偷盗自己的法身慧命。'},
+  {q:'【重三·淫戒】关于在家众的"不邪淫戒"，以下哪项理解最正确？',
+   options:['A. 只要不出轨就行','B. 包括不看擦边内容、不沉迷情欲幻想、不将他人当作欲望对象','C. 只有身体行为才算','D. 现代人不需要守这一条'],
+   ans:1,explain:'重三"淫戒"：在家众不邪淫。现代信息环境中最常见的违犯不是身体行为，而是：刷擦边内容、沉浸情欲幻想、把他人当作欲望对象。真正的持戒从清理内心的贪欲种子开始——外不接触、内不追随。'},
+  {q:'【重三·淫戒】刷手机时算法推送了擦边内容，你的第一反应是点进去。这时最好的做法是？',
+   options:['A. 点进去看，"好奇了解一下"','B. 不看但心里痒痒的，反复惦记','C. 觉察到贪欲的念头，主动关闭推荐算法，用正念替代','D. 发给朋友一起看'],
+   ans:2,explain:'持戒最关键的功夫是"第一念"——贪欲升起的瞬间觉察到它，然后做出正确的选择。关闭算法推荐、远离触发环境，是保护自己最有效的方式。不是"我定力好不怕看"，而是"我不给贪欲任何机会"。'},
+  {q:'【重四·妄语戒】你在求职面试中，被问到"为什么离开上一份工作"。真实原因是跟领导吵翻了。你会？',
+   options:['A. 编一个"追求更好发展"的理由','B. 把责任全推给前公司','C. 如实而智慧地表达：与前领导理念有分歧，同时从中学习到了什么','D. 含糊说"个人原因"搪塞过去'],
+   ans:2,explain:'重四"妄语戒"：不说谎话。但妄语戒的现代修行不意味着"什么都说"——如实表达需要智慧。如实（不歪曲事实）+ 智慧（不说伤害性的话）+ 真诚（不为了包装自己而说谎）= 真正的妄语戒精神。'},
+  {q:'【重四·妄语戒】你在社交媒体上发了一条状态，夸大了自己的修行体验，收获了很多点赞。这违反了什么？',
+   options:['A. 没有违反，鼓励别人修行是好事','B. 妄语戒——用夸大的经历包装自己，是为了满足虚荣心','C. 只是"包装"而已，不算说谎','D. 这是善巧方便'],
+   ans:1,explain:'修行人最需要警惕的妄语形式是：为了让自己看起来"修得很好"而夸大体验。这种妄语的根源是"想要被认可"——而修行恰恰是要放下被认可的执着。真实的分享比华丽的人设更有力量。'},
+  {q:'【重五·酤酒戒】"酤酒戒"在现代生活中最恰当的理解是什么？',
+   options:['A. 不喝酒就行了','B. 不卖酒、不提供任何让人丧失觉知的"精神麻醉品"——包括成瘾性的APP、制造焦虑的内容','C. 只指出家人要守','D. 聚会时可以少喝一点'],
+   ans:1,explain:'重五"酤酒戒"：不售卖酒类。现代延伸——不传播令人散乱、沉迷、丧失觉知的内容。碎片化短视频、算法成瘾、焦虑贩卖——这些是"数字酒精"。修行人的责任是点亮觉知，不是贩卖迷失。'},
+  {q:'【重五·酤酒戒】你的朋友开了一个短视频MCN公司，邀请你做内容顾问，酬劳丰厚。这些内容大多是搞怪、猎奇、引发焦虑的。你会？',
+   options:['A. 接受，赚钱最重要','B. 接受，但"保持觉知"就行','C. 拒绝——参与制造令人散乱的内容，与酤酒戒的精神相违','D. 接受，拿钱做公益抵消业力'],
+   ans:2,explain:'不是只有酒才会让人"醉"——让人沉迷的娱乐内容同样麻醉人心。作为修行人，即使不能改变整个行业，至少可以选择不参与制造"精神麻醉品"。这份选择本身就是持戒的力量。'},
+  {q:'【重六·说四众过戒】你听说了一位知名法师的负面传闻，朋友在群里转发讨论。你会？',
+   options:['A. 参与讨论，一起分析法师的问题','B. 转发到其他群"提醒大家"','C. 不在群里传播，内心也不急着站队——不知全貌，不予置评','D. 嘴上不说但内心已经给这个法师判了"死刑"'],
+   ans:2,explain:'重六"说四众过戒"：不公开批评、诽谤出家在家修行者。不知全貌，不予置评。对他人的负面评判往往是慢心的投射。即使看到过失，也先问：我自己做到了吗？修行人的镜子只照自己，不照别人。'},
+  {q:'【重七·自赞毁他戒】朋友聚会聊到各自的修行法门，有人说他修的法门特别好。你内心想："你那个不如我的究竟。"这是？',
+   options:['A. 正常的想法，确实有的法门更殊胜','B. 这是自赞毁他戒的内心版本——暗自认为自己的法门/修行比别人好','C. 只要不说出来就没关系','D. 这说明我有正知见'],
+   ans:1,explain:'重七"自赞毁他戒"：不自夸、不贬他。最常见的违犯不在言语上，而在内心——默默地认为"我修的比你究竟""我的善知识比你厉害"。这份优越感就是慢心，而慢心是法水不入的最大障碍。'},
+  {q:'【重八·悭惜加毁戒】有人向你请教修行问题，你心想"这问题太基础了，你该先自己看书"。然后敷衍地回了一句。这属于？',
+   options:['A. 正常，基础问题确实该自己先学','B. 悭惜法财——舍不得分享自己懂的法，是"吝法"','C. 不算什么问题，谁都有忙的时候','D. 对方应该自己多努力'],
+   ans:1,explain:'重八"悭惜加毁戒"：不悭吝法财。不只是舍不得财物，更隐蔽的是舍不得时间、精力、知识。当有人真心求法，你却因"太基础""太忙"而敷衍——这是在断人法缘。真正的布施从松动内心的悭吝开始。'},
+  {q:'【重八·悭惜加毁戒】关于"悭惜"的现代形式，以下哪项不在此戒的范畴内？',
+   options:['A. 舍不得花时间回答别人的问题','B. 有知识经验却不愿意分享给需要的人','C. 能力范围内拒绝帮助','D. 保护自己的知识产权不受侵犯'],
+   ans:3,explain:'悭惜戒对治的是"舍不得给"的悭吝心，但不是要求你无底线地付出。合理的知识产权保护、保护自己的精力不被消耗——这些不是悭吝，是智慧。区别在于动机：是出于自我保护，还是出于纯粹的悭吝？'},
+  {q:'【重九·嗔心不受悔戒】你的伴侣因为冲动说了伤人的话，第二天真诚来道歉。你心里那股气还在。最好的做法是？',
+   options:['A. 冷漠回应"知道了"，用冷暴力惩罚','B. 接受道歉但附加条件','C. 觉察自己内心残留的嗔恨，看见它在消耗自己，真心放下并接受道歉','D. 假装原谅，找机会以后报复'],
+   ans:2,explain:'重九"嗔心不受悔戒"：不因嗔恨拒绝他人真诚的道歉。持续的嗔恨比一时的发火伤害更深——每一刻的记恨都在烧自己的功德林。接受道歉不是软弱，是智慧——因为你放下了正在伤害自己的那把火。'},
+  {q:'【重九·嗔心不受悔戒】你和同事因为工作分歧闹了矛盾，之后他在会上公开道歉。但你心里觉得他不够真诚。你会？',
+   options:['A. 不接受道歉，继续冷战','B. 表面接受但以后再也不信任他','C. 接受道歉，放下评判——他是否真诚是他的业，你是否放下是你的修行','D. 要求他在更大范围公开道歉'],
+   ans:2,explain:'"他是否真诚"是你无法控制的；"你是否放下"是你可以做主的。把注意力从他人身上拉回到自己内心——这才是修行的方向。对方的业力不会因为你记恨而改变，但你的功德会因为放下而增长。'},
+  {q:'【重十·谤三宝戒】你看到一则关于某位僧人的负面新闻，朋友说："看吧，学佛的都这样。"你会？',
+   options:['A. 附和说"确实有些人很虚伪"','B. 沉默，但内心对学佛也开始怀疑','C. 告诉朋友：个体不能代表佛法全体，不能因一个人的行为否定整个教法','D. 赶紧转移话题避免尴尬'],
+   ans:2,explain:'重十"谤三宝戒"：不诽谤佛法僧。在现代，最常见的谤法形式是因噎废食——因为一个出家人的过失否定整个佛教，或因为某次修行没"灵验"就怀疑佛法。真正的信心是在闻思修中不断验证、不断深化的。'},
+
+  // ━━ 闻思修次第 ━━
+  {q:'【闻思修】"我都知道，可是做不到"——这个困境的根本原因是什么？',
+   options:['A. 意志力不够强','B. 缺少了"思"——没有反复思惟到改变观念，所以身口意不会真正改变','C. 修行方法不对','D. 根器不够'],
+   ans:1,explain:'"闻思修"的中间环节"思"最容易被跳过。听闻了正知见后，没有在心中反复思惟、没有把它内化成自己的观念，就直接跳到"修"——结果当然是"做不到"。因为意业（观念）没变，身口业就不会真正改变。'},
+  {q:'【闻思修】关于闻思修的次第，以下哪项最准确？',
+   options:['A. 三者是独立的三个阶段','B. 闻思修是同一件事：闻是输入正知见→思是内化为观念→修是付诸实践，三者缺一不可','C. 最重要的是"修"，闻和思不重要','D. 顺序可以打乱'],
+   ans:1,explain:'闻思修是一体的——闻是接收，思是转化，修是落地。三者缺一不可：没有闻的思是胡思乱想；没有思的修是盲修瞎练；没有修的闻是空谈理论。次第不乱，修行才有方向。'},
+  {q:'【闻思修】"书到今生读已迟"这句话对修行人的启示是什么？',
+   options:['A. 这一世读不完就算了','B. 修行是生生世世的串习，这一世听不懂的内容不要放弃，继续熏习，来世才能继续进步','C. 说明读书没用','D. 今生的学习不重要'],
+   ans:1,explain:'这一世你对某部经特别相应，是因为过去生学过。如果你这一世觉得难就放弃了，下一世还是觉得难。修行是生生世世的积累——看不懂没关系，继续熏、继续学，善根福德慢慢就具足了。'},
+  {q:'【闻思修】把听经闻法当作"背景音乐"，同时做其他事情——这属于什么问题？',
+   options:['A. 这是高效利用时间','B. 缺少恭敬心——"一分恭敬得一分利益"，一心二用等于没听','C. 现代人都这样，很正常','D. 只要有法音在耳边就有功德'],
+   ans:1,explain:'"一切法从恭敬中求"——当你把法当作背景音，你收到的也只是背景音的效果。听法需要全然的在场：专注地听、恭敬地听、听后反复思惟。不是"熏陶"一下就够了的。'},
+  {q:'【闻思修】为什么要"一门深入"而不是同时学多个法门？',
+   options:['A. 因为其他法门不好','B. 先把一个法门修到有定力、有体悟，再广学——这样才有根基，不会散乱','C. 同时学多个更有效率','D. 只学一个就够了'],
+   ans:1,explain:'"一门深入，长时熏习"——不是排斥其他法门，而是先把一个法门修到心能安住、有真实体悟。就像挖井，一直挖一个地方才能出水；到处挖浅坑，永远见不到水。阿底峡尊者有152位老师，但每处都是学有成就才离开。'},
+
+  // ━━ 戒定慧次第 ━━
+  {q:'【戒定慧】为什么说"以戒为师"？佛陀涅槃前为何特别叮嘱这一点？',
+   options:['A. 因为戒比定和慧更重要','B. 戒是修行的基础——没有戒的保护，定慧无法稳固建立','C. 因为佛陀不信任后来的弟子','D. 戒只是初学者的要求'],
+   ans:1,explain:'"以戒为师"是佛陀涅槃前最后的教导。戒是修行的防火墙——持戒清净，定力才能稳固；定力稳固，智慧才能开发。这不是对初学者的要求，即使等觉菩萨也要以戒为师。'},
+  {q:'【戒定慧】有人觉得"持戒太束缚了，我直接修定修慧就行"。这为什么是错误的？',
+   options:['A. 戒定慧可以随便修','B. 没有戒的基础，修定如沙上建塔——戒是防火墙，没有戒的定容易落入邪定','C. 定比戒重要','D. 慧可以跳过戒和定'],
+   ans:1,explain:'戒定慧的次第不能颠倒。戒是防火墙——没有戒的保护，定境中遇到的境界你无力应对。就像没有地基就盖高楼，越高越危险。佛陀以智慧看到了修行的完整路径：戒→定→慧，一步都不能跳。'},
+  {q:'【戒定慧】"惑→业→苦"的循环靠什么来打破？',
+   options:['A. 多做好事就行','B. 戒定慧三学——戒遮止恶业，定安定身心，慧断除根本烦恼','C. 只有禅定可以','D. 靠运气'],
+   ans:1,explain:'凡夫众生在惑（烦恼）→业（造业）→苦（受苦）中不断循环。戒→遮止恶业；定→安定身心，使心清明；慧→以智慧火焚毁根本烦恼。三学对应三障，修行是有明确路径的。'},
+  {q:'【戒定慧】"正念力"和"正知力"分别培养什么？',
+   options:['A. 正念力培养定力（止），正知力培养慧力（观）','B. 两者是一样的','C. 正念力培养智慧','D. 正知力培养定力'],
+   ans:1,explain:'正念=心安住在所缘境上（如佛号、呼吸），忆念保持→培养定力（止）。正知=不断检查当下的状态：有没有散乱？有没有昏沉？了了分明→培养慧力（观）。止观双运，定慧等持。'},
+
+  // ━━ 现代生活戒律 ━━
+  {q:'【现代戒律】你在网上看到朋友发了一条炫耀奢侈消费的朋友圈，你内心升起了羡慕和嫉妒。以下哪种反应最符合修行？',
+   options:['A. 也去晒一些自己的东西，不能输','B. 在心里贬低对方"有什么了不起"','C. 觉察到嫉妒心——这是贪心在起作用，然后把注意力放回自己当下的修行','D. 屏蔽对方朋友圈'],
+   ans:2,explain:'社交媒体的炫耀和比较，是现代人最常遇到的贪嗔考验。嫉妒是嗔心+贪心的混合——嗔对方有而自己没有，贪自己也想拥有。觉察到嫉妒升起的瞬间，就已经开始对治了。'},
+  {q:'【现代戒律】你发现自己在空闲时间总是"下意识"打开手机刷视频——还没反应过来就已经刷了半小时。这是？',
+   options:['A. 正常放松','B. 这是"无意识行为"——没有正知正念的表现，是修行需要警觉的散乱状态','C. 反正没事做','D. 说明工作太累了需要休息'],
+   ans:1,explain:'"下意识"意味着没有觉知——这不是放松，是散乱。修行人的休息也应该是带着觉知的：吉祥卧、光明想、正念正知。而不是在刷手机中让心更加散乱。每一次无意识地拿起手机，都是正念的一次流失。'},
+  {q:'【现代戒律】关于"过度消费"与修行的关系，以下哪项最正确？',
+   options:['A. 消费能促进经济发展，是好事','B. 过度消费是贪欲的表现——每次"想要更多"都是在加强内心的匮乏感和执取','C. 只要有钱就可以随便买','D. 买东西跟修行无关'],
+   ans:1,explain:'消费本身不是问题，问题是"过度"背后的贪欲。每一次不必要的购买，都是在对内心说"我现在还不够"——这是在喂养匮乏感。知足不是贫穷，是内心不再需要更多东西来填满自己。'},
+  {q:'【现代戒律】你在微信群里看到有人在传播未经证实的关于某人的负面消息。你会？',
+   options:['A. 觉得有趣，转发到自己的群','B. 不转发但心里记下来以后可以说','C. 不转发、不评论、不传播——即使是真的，传播他人负面信息也是口业','D. 去问当事人是不是真的'],
+   ans:2,explain:'"不传播"是最基本的口业守护。即使消息是真的，传播他人负面信息也是在造口业。如果是假的，那更是妄语+诽谤。在信息时代，守好口业比任何时候都重要——因为传播的速度和范围远超以往。'},
+  {q:'【现代戒律】修行人面对"娱乐八卦"的正确态度是什么？',
+   options:['A. 适当了解，不然跟社会脱节','B. 完全不接触任何娱乐信息','C. 有觉知地选择——八卦的本质是评判他人、满足好奇心，应主动远离，将精力用于有益身心的事','D. 看看也无妨'],
+   ans:2,explain:'八卦的核心是什么？是对他人私事的好奇和评判。每一次参与八卦，都是在训练自己的评判心和散乱心。不是要完全与世隔绝，而是要有觉知地选择：这件事对我的修行是增益还是减损？'},
+  {q:'【现代戒律】关于"放逸懈怠"，以下哪项理解最正确？',
+   options:['A. 放逸就是偷懒','B. 放逸是把修行放在娱乐之后——"有空再修"的潜台词是"修行不重要"','C. 偶尔放松一下没关系','D. 放逸跟修行没关系'],
+   ans:1,explain:'放逸不只是偷懒，更是一种心的状态——把修行排到"有空再说"的优先级。每一次选择娱乐而放下修行，都是在以行动对自己说：佛法不重要。这是最隐蔽也最普遍的修行障碍。'},
+  {q:'【现代戒律】你本来计划周末做功课，但朋友临时约你出去玩。你的内心开始动摇。最好的做法是？',
+   options:['A. 直接答应，功课下周再说','B. 先完成功课再赴约，或者如实告诉朋友你的计划，协商调整时间','C. 拒绝朋友，以后都不社交了','D. 带着经书去玩，边玩边念'],
+   ans:1,explain:'修行不是拒绝一切社交，而是有次第地安排优先级。先完成重要的事（修行），再赴约（社交），两者可以兼得。关键不是"去不去"，而是你的心有没有把修行放在第一位。'},
+  {q:'【现代戒律】"惜福"在消费主义盛行的今天，意味着什么？',
+   options:['A. 过苦日子','B. 珍惜已有之物，不浪费、不攀比、不过度消费——每一件物品都有它的因缘','C. 只买便宜的东西','D. 跟修行无关'],
+   ans:1,explain:'惜福不是不消费，是带着感恩和觉知消费。每一件物品背后都有无数人的劳动和资源的消耗。当你珍惜手中的东西，就是在感恩这一切因缘。不浪费、不攀比、不过度——这就是现代人的惜福。'},
+  {q:'【现代戒律】修行人应该如何看待"时间"？',
+   options:['A. 时间是无限的，不急','B. "念死无常"——生命每天都在减少，修行的每一分钟都无比珍贵，不能浪费在无意义的事上','C. 时间管理是世俗的事','D. 随心就好'],
+   ans:1,explain:'"念死无常"是修行的重要动力——不是消极的恐惧，而是积极的珍惜。每一个当下都是修行的机会，每一次选择都在塑造未来。把时间花在什么上面，就是把生命投资在什么上面。'},
+  {q:'【现代戒律】"饭圈文化"中粉丝为偶像撕扯、互骂、过度消费——从佛法角度怎么看？',
+   options:['A. 年轻人正常追星','B. 这是在训练贪（对偶像的执着）、嗔（对对立粉丝的攻击）、痴（盲目崇拜）——三毒齐发','C. 只要能带来快乐就好','D. 跟修行无关'],
+   ans:1,explain:'追星本身不是问题，问题在于：对偶像的执着（贪）、对"对家"的攻击（嗔）、不加分辨的崇拜（痴）——三毒同时被激活和训练。每一次参与饭圈撕扯，都是在加强自己的贪嗔痴习气。'},
+  {q:'【现代戒律】你发现自己一有空就刷购物APP，加了很多东西进购物车但并不真的需要。这背后是什么？',
+   options:['A. 只是消磨时间','B. 内心的匮乏感在驱动——以为"拥有更多"能填补空虚，但这是饿鬼心的表现','C. 正常消费行为','D. 说明经济条件好'],
+   ans:1,explain:'"饿鬼心"——永远觉得不够、永远想要更多。刷购物APP时"加购物车"的短暂满足感，只是对内心匮乏的麻醉。真正的解决之道不是买更多，是修知足——知足者常乐，内心富足的人不需要用物质来证明。'},
+  {q:'【现代戒律】关于"饮食知量"，以下哪项最符合修行的要求？',
+   options:['A. 只吃素食','B. 不贪吃、不挑食、不过饱——为利益众生精进修行而饮食，不跟贪嗔相应','C. 只吃一顿','D. 想吃什么就吃什么'],
+   ans:1,explain:'"饮食知量"的核心不是吃什么，而是用什么心来吃。为滋养色身、精进修行而接受饮食——这样的心态下，好吃不好吃都不会影响你。不跟贪（好吃就贪多）和嗔（难吃就排斥）相应，这就是正念饮食。'},
+
+  // ━━ 日常生活修行 ━━
+  {q:'【日常修行】四种日常积累资粮的方法（密护根门、正知而行、饮食知量、睡眠瑜伽）的核心共同点是什么？',
+   options:['A. 都是苦行','B. 都是把修行融入日常生活——24小时不间断地培养正念正知','C. 只有出家人需要做','D. 做其中一种就够了'],
+   ans:1,explain:'修行不是每天一小时的事，是24小时的事。密护根门（六根不散乱）、正知而行（念念分明）、饮食知量（正念饮食）、睡眠瑜伽（正念入睡）——这四者覆盖了醒着和睡着的全部时间。'},
+  {q:'【日常修行】"正知而行"在日常生活中有哪些具体表现？',
+   options:['A. 只在打坐时觉察','B. 行住坐卧每个动作都清楚、每句话都清楚、每个起心动念都了了分明','C. 偶尔想一想就行','D. 只要不犯错就行'],
+   ans:1,explain:'正知而行是慧力的来源——从睁开眼睛的第一念就开始：我怎么起床的？刷牙时手怎么动的？走路时脚怎么落的？说的每句话是否清楚？每个念头是贪是嗔？这种不间断的觉察就是般若慧观的训练。'},
+  {q:'【日常修行】"密护根门"的意思是？',
+   options:['A. 把门锁好','B. 六根面对六尘不起分别——不取行相、不取随好，培养正念力和定力','C. 不出门','D. 闭上眼睛'],
+   ans:1,explain:'六根（眼耳鼻舌身意）面对六尘（色声香味触法）时，不取行相（不关注细节）、不取随好（不产生好恶）。感受是生灭法，像海浪一样来了又去——只是静静地看着就好。这是培养定力的基础。'},
+  {q:'【日常修行】"睡眠瑜伽"的核心是什么？',
+   options:['A. 睡得久','B. 吉祥卧+光明想+心住正念+心住正知——在睡眠中也继续用功','C. 不睡觉','D. 睡前念经'],
+   ans:1,explain:'睡眠瑜伽让每天8小时的睡眠也成为修行。吉祥卧（右胁而卧，如狮子卧）、光明想（心间白色明点放光）、心住正念（安住修行的法门）、心住正知（检查有没有散乱）——这样白天晚上都不间断，定慧力持续增长。'},
+  {q:'【日常修行】遇到身体不舒服或心力低落时，最容易犯的修行错误是什么？',
+   options:['A. 坚持修行','B. "先休息一下再修"——把不舒服当成了放逸的借口，而忘了每一次不舒服都是检验功夫的机会','C. 去医院','D. 继续用功'],
+   ans:1,explain:'当面临死亡或无常考验时，身心一定不舒服。那时才是检验修行功夫的时候。所以每次小小的不舒服、每次情绪波动，都是一次"死亡预考"。不是在舒服的时候修行，是在不舒服的时候还能保持正念——这才是真功夫。'},
+
+  // ━━ 戳心修行真相（取自扶摇FuYao） ━━
+  {q:'【修行真相】"你读经论，多数时候是为了找武器，目的是说服别人，而不是降伏自己。"这句话在说什么？',
+   options:['A. 多读书是好事','B. 闻思的目的被扭曲了——本该用来对治自己的烦恼，却被用来武装辩论、打压他人','C. 不应该读经论','D. 读经论就是为了辩论'],
+   ans:1,explain:'闻思佛法的目的是降伏自心的烦恼，不是武装自己去辩论。如果学佛学出了一身盔甲，里面那个脆弱的自己碰都碰不到——那学的不是佛法，是我执的加强版。'},
+  {q:'【修行真相】"在师兄面前比谁都虔诚，一回到家里往沙发上一瘫，真实的你全跑出来了。"这是修行人最常见的什么问题？',
+   options:['A. 这是正常的放松','B. 修行不能只在"社交面孔"上——在道场和在家是两个人，修的是表演，不是心','C. 在家可以不修行','D. 反正师兄们也不知道'],
+   ans:1,explain:'修行最怕"社交面孔"——共修群比谁都谦卑，回到家比谁都计较。这不是修行，是上班。真正的修行没有"下班时间"，你在哪里，修行就在哪里。'},
+  {q:'【修行真相】"你把身边人当业绩，把度人当指标，觉得自己在报佛恩。可在众生眼里，你是在给佛招黑。"这戳中了什么？',
+   options:['A. 度人越多越好','B. 把度人当成KPI——高高在上满嘴黑话地推销佛法，这不是报佛恩，是给佛招黑','C. 不应该度人','D. 度人是错的'],
+   ans:1,explain:'度人的前提是你先活出了让人向往的样子。不是用佛法的词汇轰炸别人，而是你的生命状态本身就在发光。佛菩萨是蹲下来跟众生说话，不是踩着高跷。'},
+  {q:'【修行真相】"什么时候没人看得出你在修行，你才算入门。"这句话的深意是？',
+   options:['A. 修行要隐藏起来','B. 执着于"修行人"这个身份本身就是我执——真正的修行融入生活，自然到看不出来','C. 不能让别人知道你在修行','D. 修行就是低调'],
+   ans:1,explain:'"修行人"这个身份，才是最该放下的执着。当你的慈悲、平和、智慧是自然流露而非刻意表演——那时才真正入了门。'},
+  {q:'【修行真相】"打坐、念经、吃素、放生，你觉得自己修得可好了。结果别人插个队，你心里那股火啊，跟没修之前一模一样。"这检验了什么？',
+   options:['A. 修行本来就有起伏','B. 检验修行的唯一标准：不是蒲团上的感觉，是日常生活中的反应。被插队时还嗔不嗔？','C. 插队确实让人生气','D. 说明修行方法不对'],
+   ans:1,explain:'修行的真实检验不在道场，在日常生活。插个队、被人说两句、遇到不顺心——这时候的反应才是修行的真实成绩单。蒲团上坐得再好，不如超市排队时的一个微笑。'},
+  {q:'【修行真相】"情绪不是来害你的，是来通风报信的。别跟信使打架。"这对修行人的启示是？',
+   options:['A. 情绪不好，要消灭它','B. 情绪升起时不要对抗或跟随——把它当作信使，看看它想告诉你内心哪里有执着','C. 情绪都是好的','D. 跟着情绪走'],
+   ans:1,explain:'嗔心、贪欲、嫉妒——这些情绪不是敌人，是信使。它们在告诉你内心哪里有执着。不是跟信使打架（强行压制），也不是被信使带走（随情绪转），而是接收信息、觉察根源。'},
+  {q:'【修行真相】"嘴上说随缘，其实是懒。嘴上说放下，其实是怕输。嘴上说臣服，其实是搞不定。"这揭示的陷阱是？',
+   options:['A. 这些词本来就是这个意思','B. 用佛法词汇包装习气——懒惰叫随缘，恐惧叫放下，无能叫臣服','C. 修行人应该避开这些词','D. 这是正常的'],
+   ans:1,explain:'最隐蔽的陷阱——用佛法术语合理化习气。不敢争取叫随缘，不敢面对叫放下，搞不定叫臣服。真正的随缘是竭尽全力之后的坦然，不是一开始就放弃。'},
+  {q:'【修行真相】"你不敢承认自己就是想要钱、想要爱、想要认可。于是你把这些欲望改了个名字，叫福报、善缘、境界。"这说明？',
+   options:['A. 修行人不能有欲望','B. 把世俗欲望用佛法的词包装，是更隐蔽的贪——不敢面对真实的自己','C. 想要福报是对的','D. 修行人就该承认欲望'],
+   ans:1,explain:'承认"我想要"比假装"我放下了"更接近修行。欲望不可耻，可耻的是不承认还包装它。直面内心的欲望，看见它、觉察它——然后才是放下。跳过承认这一步的"放下"，都是假的。'},
+  {q:"【修行真相】\"你对别人的修行指指点点头头是道，而对自己永远是\u2018特殊情况，情有可原\u2019。\"这揭示了什么？",
+   options:['A. 别人确实做得不好','B. 最常见的盲点——对别人用放大镜，对自己用柔焦镜','C. 指正别人是好事','D. 各人修各人的'],
+   ans:1,explain:'佛法的镜子只照自己。什么时候你发现对别人的问题如数家珍，却对自己的习气"情有可原"——那就是最需要警觉的时刻。修行人的眼睛看自己，不看别人。'},
+  {q:'【修行真相】"轮回不在死后。轮回是你每天重复同样的反应、同样的计较、同样的痛苦，过同样的今天。"这说明了什么？',
+   options:['A. 轮回是死后的事','B. 每天重复同样的烦恼模式——这就是当下的轮回。不需要等到下辈子','C. 这是夸张的说法','D. 轮回不可见'],
+   ans:1,explain:'轮回不是遥远的概念。今天跟昨天发一样的脾气、计较一样的事情、陷入一样的痛苦——这就是轮回。打破轮回不是等死后，是今天不再重复昨天的反应模式。'},
+  {q:'【修行真相】"你觉得自己业障重修不上去。你把这个业障当成了真的，死死抓着不放。它不是你洗掉的东西，它就是你抓着不放的那只手。"这说明？',
+   options:['A. 业障是真实的','B. 执着于"消业障"本身就是业障——越拼命消，越在加强"我有业障"的执着。松开手，它自然没了','C. 业障不需要消','D. 磕头可以消业障'],
+   ans:1,explain:'不是业障让你修不上去，是你执着于"我有业障"的念头让你修不上去。越把它当真，它就越坚固。什么时候不再紧抓着"我很业障"的身份，什么时候它就消失了。'},
+  {q:'【修行真相】"如果明天你就死了，修的这些东西哪一样能带走？但若因修而少了一点怕、多了一点爱，少了一点计较、多了一点从容——那你带走的就是这个。"这说的是？',
+   options:['A. 修行什么也带不走','B. 修行的真正成果不是外在功德数，而是内心质地——少了多少恐惧、多了多少爱','C. 修行没用','D. 只有功德能带走'],
+   ans:1,explain:'磕了多少头、念了多少经——这些数字在死亡面前毫无意义。但心的质地会跟你走：少了一点恐惧，多了一点爱；少了一点计较，多了一点从容。这才是修行真正的成果。'},
+
+  // ━━ 修行盲点 ━━
+  {q:'【修行盲点】"自从学了佛，就逐渐开始看不起所有不学佛的人。"这种心态的问题是什么？',
+   options:['A. 不学佛的人确实愚痴','B. 慢心披着修行的外衣更加隐蔽——把慈悲变成了从高往下的俯视','C. 应该远离不学佛的人','D. 这说明修行有进步'],
+   ans:1,explain:'修行的傲慢比世俗的傲慢更可怕，因为它披着"正知见"的外衣。当你觉得不修行的人"层次低"，你就已经站在了高处。而佛菩萨永远在最低处——"我慢如高山，法水不入"。'},
+  {q:'【修行盲点】"你把空当成了万能药。做错事了放空逃避责任，被人骂了放空拒绝反思，穷得要死放空否定努力。"这是？',
+   options:['A. 正确运用空性','B. 空不是虚无主义——用"空"来逃避面对现实，是把般若智慧用成了逃生索','C. 空就是这个意思','D. 这是高阶修行'],
+   ans:1,explain:'空性不是"什么都不存在所以不用负责"，而是"一切因缘和合，所以更要善用因缘"。用"空"来逃避责任，是把最深的智慧变成了最巧妙的借口。'},
+  {q:'【修行盲点】"你觉得自己开悟了，因为可以在任何事上找到完美的佛理解释。被骗了说还债，吃亏了说忍辱，搞砸了说佛菩萨考验。"这说明？',
+   options:['A. 这说明修行很好','B. 用佛法给所有事贴标签，就不用真正面对了——佛法成了逃避的完美借口','C. 这样想是对的','D. 佛法就是解释一切的'],
+   ans:1,explain:'最危险的修行状态：用佛法的词汇给所有事情贴标签，然后就不用真正面对了。被骗→还债（不用追究骗子），吃亏→忍辱（不用维护权益）。佛法成了逃避的完美借口。'},
+  {q:'【修行盲点】"你怕别人说，你修了这么多年怎么还是这个鬼样子。你怕的不是这句话，你怕的是——它可能是真的。"这揭示了什么？',
+   options:['A. 不用在意别人怎么说','B. 那份"怕自己白修了"的恐惧，恰恰是最珍贵的镜子——它告诉你哪里还没改变','C. 修行本来就有起伏','D. 别人不理解'],
+   ans:1,explain:'那份"修了这么久还是老样子"的恐惧，恰恰是最珍贵的觉知。不要逃避它——它在告诉你哪里还没改变。承认"我可能白修了"，比假装"我修得很好"更接近修行。'},
+  {q:'【修行盲点】"你发完一段修行感悟后，是不是每秒钟都在等点赞？"这句话戳中了什么？',
+   options:['A. 分享修行感悟是好事','B. 嘴上说着无我，手上刷着点赞——这暴露了分享背后想要被认可的执取','C. 点赞不重要','D. 不应该分享'],
+   ans:1,explain:'分享本身没问题，问题在动机：是真心想利他，还是在等认可？每次发完后频繁查看点赞——这个动作暴露了真实的动机。真正的分享是给出去就不再牵挂。'},
+  {q:'【修行盲点】"你特别擅长把自私包装成自了。不管家里的事，不管身边人的死活，关起门来搞修行，还觉得自己境界高。"这揭示的是什么？',
+   options:['A. 自了汉是好的修行方向','B. 把冷漠当清净，把逃避责任当出离——这不是自了，是冷血。清净是在任何情况下剥离情绪，不是逃离人群','C. 修行就应该不管家事','D. 家人是修行的障碍'],
+   ans:1,explain:'"清净"不是远离人群，是在人群中内心不染。关起门来谁也不理，那不是修行，是逃避。真正的出离是内心不再执取，不是物理上的隔离。'},
+];
+
+const DAILY_COURSES = [
+  {icon:'🌅',title:'晨起正念',desc:'起床时觉察第一个念头，吉祥卧起身，不立即拿手机，安住一分钟正念',karma:8},
+  {icon:'📿',title:'诵读经典',desc:'认真诵读一段经典（如心经、金刚经等），从头到尾恭敬专注，不做其他事',karma:12},
+  {icon:'🧘',title:'静坐修定',desc:'静坐15-30分钟，把心安住在所修的法门上（念佛、数息或观想），觉察散乱及时拉回',karma:15},
+  {icon:'⚖️',title:'观察因果',desc:'今天觉察到自己的一个习气或不好的念头，写下来，思考其背后的因是什么',karma:10},
+  {icon:'🙏',title:'七支供养',desc:'心念：礼敬诸佛、称赞如来、广修供养、忏悔业障、随喜功德、请转法轮、普皆回向',karma:10},
+  {icon:'🍚',title:'正念饮食',desc:'吃饭时不刷手机，了了分明地吃，不跟贪嗔相应，心生感恩，为利益众生而饮食',karma:8},
+  {icon:'🌙',title:'睡眠瑜伽',desc:'吉祥卧入睡，作光明想或心住正念中，起三种想，在正念中进入睡眠',karma:10},
+  {icon:'📝',title:'每日反思',desc:'写下今天哪些地方做得好，哪些地方被习气带着走了，明天如何调整',karma:12},
+  {icon:'💕',title:'利他一件事',desc:'今天主动做一件利他的事，无论大小，不求回报，觉察做完之后内心的感受',karma:14},
+  {icon:'📖',title:'闻思修结合',desc:'把今天听到的或学到的正知见，在心中反复思惟，直到有一点点内化感',karma:12}
+];
+
+// ===================================================
+//  状态
+// ===================================================
+const STATE = {karma:0,xp:5,realm:6,sceneIdx:0,quizIdx:0,quizScore:0,quizAnswered:[],coursesDone:new Set(),initialized:false};
+const REALM_NAMES = ['佛界','菩萨界','缘觉界','声闻界','天道','阿修罗','人道','畜生道','饿鬼道','地狱道'];
+
+// ===================================================
+//  粒子
+// ===================================================
+function initParticles(){
+  const c=document.getElementById('particles');
+  if(!c){console.warn('initParticles: #particles not found, skipping');return;}
+  for(let i=0;i<25;i++){
+    const p=document.createElement('div');
+    p.className='particle';
+    p.style.left=Math.random()*100+'vw';
+    p.style.animationDuration=(8+Math.random()*12)+'s';
+    p.style.animationDelay=(Math.random()*15)+'s';
+    p.style.width=p.style.height=(2+Math.random()*4)+'px';
+    c.appendChild(p);
+  }
+}
+
+// ===================================================
+//  屏幕切换
+// ===================================================
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const s=document.getElementById(id);
+  if(s){s.classList.add('active');s.scrollTop=0;}
+  if(id==='screen-karma') renderScene();
+  if(id==='screen-precepts') renderQuiz();
+  if(id==='screen-course') renderCourse();
+  if(id==='screen-menu') updateUI();
+  if(id==='screen-realms') updateRealmsUI();
+}
+function startGame(){
+  console.log('startGame triggered');
+  STATE.initialized=true;
+  showScreen('screen-menu');
+  console.log('startGame done, screen-menu shown');
+}
+
+// ===================================================
+//  UI
+// ===================================================
+function updateUI(){
+  const k=STATE.karma;
+  const pct=Math.min(100,Math.max(0,50+k/2));
+  document.getElementById('karmaFill').style.width=pct+'%';
+  document.getElementById('karmaNum').textContent=(k>=0?'+':'')+k;
+  const xp=Math.min(100,STATE.xp);
+  document.getElementById('xpFill').style.width=xp+'%';
+  document.getElementById('xpText').textContent=xp+' / 100';
+  const rIdx=getRealm();
+  document.getElementById('realmBadge').textContent=REALM_NAMES[rIdx]+' · '+getTitle(rIdx);
+  updateCourseCount();
+}
+function updateCourseCount(){
+  const el=document.getElementById('courseCount');
+  if(el)el.textContent=STATE.coursesDone.size+' / '+DAILY_COURSES.length+' 完成';
+}
+function getRealm(){
+  if(STATE.karma>=80)return 1;
+  if(STATE.karma>=50)return 3;
+  if(STATE.karma>=20)return 4;
+  if(STATE.karma>=0)return 6;
+  if(STATE.karma>=-20)return 5;
+  if(STATE.karma>=-40)return 7;
+  if(STATE.karma>=-60)return 8;
+  return 9;
+}
+function getTitle(rIdx){
+  const titles=['觉者','菩萨行者','觉悟者','修行者','天人','嗔者','凡夫','迷者','贪者','苦者'];
+  return titles[rIdx]||'凡夫';
+}
+function updateRealmsUI(){
+  const cur=getRealm();
+  const fourSaint=document.querySelectorAll('.dharmadhatu-grid:nth-of-type(1) .realm-cell');
+  const sixRealm=document.querySelectorAll('.dharmadhatu-grid:nth-of-type(2) .realm-cell');
+  document.querySelectorAll('.realm-cell').forEach(el=>el.classList.remove('current'));
+  if(cur<=3&&fourSaint[cur])fourSaint[cur].classList.add('current');
+  if(cur>=4&&sixRealm[cur-4])sixRealm[cur-4].classList.add('current');
+}
+
+// ===================================================
+//  因果场景
+// ===================================================
+function renderScene(){
+  const idx=STATE.sceneIdx%KARMA_SCENES.length;
+  const scene=KARMA_SCENES[idx];
+  document.getElementById('karmaSceneCount').textContent='场景 '+(idx+1)+'/15';
+  document.getElementById('btnNextScene').style.display='none';
+  let html='<div class="scenario-box"><div class="scenario-scene"><div class="scene-tag">📍 '+scene.tag+'</div><div class="scene-text">'+scene.scene+'</div></div><div style="font-size:13px;color:#8a7060;margin-bottom:12px;text-align:center;">💭 面对这个情境，你会怎么做？（选择将影响你的善业值）</div>';
+  scene.choices.forEach((c,i)=>{html+='<button class="btn-choice" id="choice-'+i+'" onclick="selectChoice('+i+')">'+c.text+'</button>';});
+  html+='<div id="choiceResult"></div></div>';
+  document.getElementById('karmaContent').innerHTML=html;
+}
+function selectChoice(idx){
+  const scene=KARMA_SCENES[STATE.sceneIdx%KARMA_SCENES.length];
+  const choice=scene.choices[idx];
+  scene.choices.forEach((_,i)=>{const btn=document.getElementById('choice-'+i);if(btn)btn.disabled=true;});
+  const btn=document.getElementById('choice-'+idx);
+  if(btn)btn.classList.add('selected-'+choice.type);
+  STATE.karma+=choice.karma;
+  STATE.xp=Math.min(100,STATE.xp+Math.abs(choice.karma)/2);
+  updateUI();
+  const isPos=choice.karma>0;
+  const resClass=choice.type==='good'?'good':(choice.type==='bad'?'bad':'mid');
+  const karmaHtml='<span class="result-karma '+(isPos?'pos':'neg')+'">'+(isPos?'+':'')+choice.karma+' 善业</span>';
+  document.getElementById('choiceResult').innerHTML='<div class="result-box '+resClass+'"><div class="result-title" style="color:'+(resClass==='good'?'#80e090':resClass==='bad'?'#e08080':'#e0c060')+'">'+choice.title+'</div><div class="result-text">'+choice.result+'</div>'+karmaHtml+'</div>';
+  document.getElementById('btnNextScene').style.display='inline-flex';
+  showToast(isPos?'🌸 善业+'+(isPos?'+':'')+choice.karma:'⚠️ 善业'+choice.karma);
+}
+function nextScene(){STATE.sceneIdx++;renderScene();}
+
+// ===================================================
+//  十法界
+// ===================================================
+function showRealmDetail(idx){
+  const r=REALMS[idx];
+  document.getElementById('realmDetail').innerHTML='<div class="realm-detail-box"><div class="realm-detail-title">'+r.icon+' '+r.title+'</div><div class="realm-detail-body">'+r.body+'</div><div style="margin-top:14px;padding:10px 14px;background:rgba(200,150,60,0.08);border-radius:8px;font-size:13px;color:#c8a870;font-style:italic;">💡 当下修行提示：'+r.hint+'</div></div>';
+  document.getElementById('realmDetail').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+// ===================================================
+//  戒律问答
+// ===================================================
+function renderQuiz(){
+  const total=QUIZ_QUESTIONS.length;
+  const idx=STATE.quizIdx;
+  document.getElementById('quizProgress').textContent=(idx+1)+' / '+total;
+  if(idx>=total){renderQuizScore();return;}
+  const q=QUIZ_QUESTIONS[idx];
+  const isAnswered=STATE.quizAnswered[idx]!==undefined;
+  let dotsHtml='<div class="quiz-progress">';
+  for(let i=0;i<total;i++){
+    let cls='quiz-dot';
+    if(i<idx&&STATE.quizAnswered[i]!==undefined)cls+=STATE.quizAnswered[i]?' done-right':' done-wrong';
+    if(i===idx)cls+=' current';
+    dotsHtml+='<div class="'+cls+'"></div>';
+  }
+  dotsHtml+='</div>';
+  let optHtml='';
+  q.options.forEach((opt,i)=>{
+    let cls='btn-choice';
+    if(isAnswered){if(i===q.ans)cls+=' selected-good';else if(i===STATE.quizAnswered[idx]&&i!==q.ans)cls+=' selected-bad';}
+    optHtml+='<button class="'+cls+'" '+(isAnswered?'disabled':'')+' onclick="answerQuiz('+i+')">'+opt+'</button>';
+  });
+  let explainHtml='';
+  if(isAnswered){
+    explainHtml='<div class="quiz-explain"><strong style="color:#f0c060;">'+(STATE.quizAnswered[idx]===q.ans?'✅ 回答正确！':'❌ 答案有误。')+'</strong><br>'+q.explain+'</div>';
+  }
+  let nextBtn='';
+  if(isAnswered){
+    const label=idx+1<total?'下一题 →':'查看成绩 🏅';
+    nextBtn='<div style="text-align:center;margin-top:16px;"><button class="btn btn-primary" onclick="nextQuiz()">'+label+'</button></div>';
+  }
+  document.getElementById('quizContent').innerHTML=dotsHtml+'<div class="quiz-question">'+q.q+'</div>'+optHtml+explainHtml+nextBtn;
+}
+function answerQuiz(optIdx){
+  const q=QUIZ_QUESTIONS[STATE.quizIdx];
+  const correct=optIdx===q.ans;
+  STATE.quizAnswered[STATE.quizIdx]=optIdx;
+  if(correct){STATE.quizScore++;STATE.karma+=5;STATE.xp=Math.min(100,STATE.xp+5);showToast('✅ 回答正确 +5 善业');}
+  else{showToast('❌ 答案有误，学习一下吧');}
+  updateUI();renderQuiz();
+}
+function nextQuiz(){STATE.quizIdx++;renderQuiz();}
+function renderQuizScore(){
+  const total=QUIZ_QUESTIONS.length;
+  const s=STATE.quizScore;
+  const pct=Math.round(s/total*100);
+  let msg='',icon='';
+  if(pct>=90){msg='你对戒律、闻思修、戒定慧有极深的理解！持戒精严，次第不乱的修行，是成佛的正道。';icon='🌟';}
+  else if(pct>=70){msg='基础扎实！继续在十重戒的现代生活场景中体会戒的精神，让戒定慧融入日常。';icon='🌸';}
+  else if(pct>=50){msg='有一定了解。建议重点学习十重戒的现代应用——戒律不是束缚，是保护。闻思修的次第也需要更清晰。';icon='🌿';}
+  else {msg='戒律是修行的根基，"以戒为师"——建议从头学习每条戒的现代意义，把戒定慧的次第搞清楚。';icon='📿';}
+  document.getElementById('quizContent').innerHTML='<div class="score-panel"><div style="font-size:56px;margin-bottom:12px;">'+icon+'</div><div class="score-num">'+s+'</div><div class="score-total">/ '+total+' 题</div><div class="score-msg">'+msg+'</div><div style="margin:12px 0;font-size:13px;color:#8a7060;">累计奖励 '+s*5+' 善业值</div><button class="btn btn-primary" onclick="resetQuiz()">再次挑战 🔄</button></div>';
+}
+function resetQuiz(){STATE.quizIdx=0;STATE.quizScore=0;STATE.quizAnswered=[];renderQuiz();}
+
+// ===================================================
+//  每日功课
+// ===================================================
+function renderCourse(){
+  updateCourseCount();
+  let html='';
+  DAILY_COURSES.forEach((c,i)=>{
+    const done=STATE.coursesDone.has(i);
+    html+='<div class="course-item '+(done?'done':'')+'" onclick="toggleCourse('+i+')"><div class="course-check">'+(done?'✓':'')+'</div><div class="course-info"><div class="course-title">'+c.icon+' '+c.title+'</div><div class="course-desc">'+c.desc+'</div></div><div class="course-karma-tag">+'+c.karma+'</div></div>';
+  });
+  html+='<div style="text-align:center;margin:20px 0;"><button class="btn btn-secondary" onclick="showScreen(\'screen-menu\')">← 返回道场</button></div>';
+  document.getElementById('courseList').innerHTML=html;
+}
+function toggleCourse(idx){
+  if(STATE.coursesDone.has(idx)){
+    STATE.coursesDone.delete(idx);
+    STATE.karma-=DAILY_COURSES[idx].karma;
+    STATE.xp=Math.max(0,STATE.xp-DAILY_COURSES[idx].karma/2);
+  }else{
+    STATE.coursesDone.add(idx);
+    STATE.karma+=DAILY_COURSES[idx].karma;
+    STATE.xp=Math.min(100,STATE.xp+DAILY_COURSES[idx].karma/2);
+    showToast('🙏 '+DAILY_COURSES[idx].title+' +'+DAILY_COURSES[idx].karma+' 善业');
+  }
+  updateUI();renderCourse();
+}
+
+// ===================================================
+//  弹窗 & Toast
+// ===================================================
+function showModal(id){document.getElementById(id).classList.add('show');}
+function closeModal(el){el.classList.remove('show');}
+let toastTimer=null;
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');if(toastTimer)clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2400);}
+
+// ===================================================
+//  初始化
+// ===================================================
+initParticles();
+</script>
+</body>
+</html>
